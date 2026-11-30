@@ -184,9 +184,22 @@ public class CarbFillTest {
     }
 
     @Test
-    public void aJustDeliveredPopupStillStopsEverything() {
-        assertEquals(CarbFill.Screen.BUSY, CarbFill.classify(t("Information", "Delivered 1.9 U of insulin."), false));
+    public void theFinishedDeliveredBoxIsClosedButADeliveryInProgressStillStopsEverything() {
+        // the box CamAPS leaves open after a bolus until someone dismisses it (blocked runs hours later)
+        List<String> box = t("Information", "Acknowledge and dismiss", "Delivered 1.9 U of insulin.");
+        assertEquals(CarbFill.Screen.INFO_POPUP, CarbFill.classify(box, false));
+        assertEquals(CarbFill.Step.DISMISS_INFO, CarbFill.decide(CarbFill.Screen.INFO_POPUP, 0));
+        assertEquals(CarbFill.Screen.INFO_POPUP, CarbFill.classify(t("Information", "Delivered 12 U of insulin"), false));
+        assertTrue(CarbFill.deliveredBox(box));
+        // the "delivered a while ago" note and other boxes are not the after-run sweep's business
+        assertFalse(CarbFill.deliveredBox(t("Information", "1.9 U delivered 8 min ago.")));
+        assertFalse(CarbFill.deliveredBox(t("Information", "Unable to connect to your pump.")));
+        // without its Information title, or with any other delivery wording, it is still a delivery: stop
+        assertEquals(CarbFill.Screen.BUSY, CarbFill.classify(t("Delivered 1.9 U of insulin."), false));
+        assertEquals(CarbFill.Screen.BUSY, CarbFill.classify(t("Information", "Delivered 1.9 U of insulin.", "Delivering"), false));
         assertEquals(CarbFill.Screen.BUSY, CarbFill.classify(t("Delivery will start in 5 seconds"), false));
+        assertEquals(CarbFill.Screen.BUSY, CarbFill.classify(t("Delivered 0.4 of 2.0 U"), false));
+        assertFalse(CarbFill.deliveredBox(t("Information", "Delivered 1.9 U of insulin.", "Delivering")));
     }
 
     // ---- the other screens CamAPS may have been left on (seen on Alan's phone) ----

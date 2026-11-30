@@ -103,7 +103,13 @@ final class CarbFill {
      * INFO_POPUP: CamAPS's "Information" popup that says how long ago insulin was delivered ("1.9 U delivered 8 min
      * ago."). It shows over the calculator, Back does not close it, and it is only a note, so its X is tapped.
      * Any other Information popup (a pump problem, say) is OTHER_DIALOG and left alone.
+     *
+     * "Delivered 1.9 U of insulin." in an Information box with "Acknowledge and dismiss" is INFO_POPUP too: the bolus is
+     * over. CamAPS keeps it on screen until it is dismissed, so hours later the next run found it and stopped. It is
+     * closed like the one above (the insulin is already recorded). Anything else about a delivery ("Delivering",
+     * "Delivery will start") is still BUSY.
      */
+    private static final Pattern DELIVERED_DONE = Pattern.compile("^delivered\\s+\\d+([.,]\\d+)?\\s*u\\s+of\\s+insulin\\.?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern DELIVERED_AGO = Pattern.compile("^\\d+([.,]\\d+)?\\s*u\\s+delivered\\b.*\\bago\\.?$", Pattern.CASE_INSENSITIVE);
     /** "Sensor expires in less than 2 hours." with its grace-period note: a reminder with nothing to act on, so its X is tapped too. */
     private static final Pattern SENSOR_EXPIRES = Pattern.compile("^sensor expires in\\b.*", Pattern.CASE_INSENSITIVE);
@@ -138,10 +144,12 @@ final class CarbFill {
     static Screen classify(List<String> texts, boolean hasEditable, boolean hasGlucoseField) {
         boolean confirm = false, carbsTitle = false, glucoseTitle = false, calc = false, home = false;
         boolean addMeal = false, alerts = false, settings = false, amount = false, cont = false, durationBox = false;
+        boolean busy = false, deliveredDone = false;
         boolean infoTitle = false, deliveredAgo = false, benignInfo = false, startBox = false, off = false, modeWord = false, gcho = false;
         for (String raw : texts) {
             String l = raw.trim().toLowerCase(Locale.UK);
-            if (l.startsWith("delivery") || l.startsWith("delivered") || l.startsWith("delivering")) return Screen.BUSY;
+            if (DELIVERED_DONE.matcher(raw.trim()).matches()) deliveredDone = true;
+            else if (l.startsWith("delivery") || l.startsWith("delivered") || l.startsWith("delivering")) busy = true;
             if (l.equals("information")) infoTitle = true;
             if (DELIVERED_AGO.matcher(raw.trim()).matches()) deliveredAgo = true;
             if (SENSOR_EXPIRES.matcher(raw.trim()).matches()) benignInfo = true;
@@ -164,7 +172,8 @@ final class CarbFill {
             if (l.equals("off")) off = true;
             if (l.equals("boost") || l.equals("ease-off")) modeWord = true;
         }
-        if (infoTitle && (deliveredAgo || benignInfo)) return Screen.INFO_POPUP;
+        if (busy || (deliveredDone && !infoTitle)) return Screen.BUSY;
+        if (infoTitle && (deliveredAgo || benignInfo || deliveredDone)) return Screen.INFO_POPUP;
         if (infoTitle) return Screen.OTHER_DIALOG;
         if (addMeal && alerts && settings) return Screen.DRAWER;
         if (startBox && confirm) return Screen.MODE_START;
@@ -512,6 +521,49 @@ final class CarbFill {
 
     private static volatile Req req;
     private static volatile Plan plan;
+
+    /**
+     * After a run, CamAPS's "Delivered X U of insulin." box (it appears about a second after the pump reports) is closed
+     * too, so it is not left waiting for the next run hours later. Only that box, only its "Acknowledge and dismiss" (or X),
+     * only until sweepUntil: 15 s after any run, 10 min after a calculator fill (you still tap Next and Deliver).
+     */
+    static final long SWEEP_MS = 15_000L, SWEEP_MEAL_MS = 10 * 60_000L;
+    static final long[] SWEEP_LOOKS_MS = {1_000L, 2_000L, 4_000L, 8_000L, 14_000L};
+    private static volatile long sweepUntil, sweptAt;
+
+    /** The screen is CamAPS's finished-bolus box and nothing else that matters. Pure, so it is tested. */
+    static boolean deliveredBox(List<String> texts) {
+        if (classify(texts, false, false) != Screen.INFO_POPUP) return false;
+        for (String t : texts) if (t != null && DELIVERED_DONE.matcher(t.trim()).matches()) return true;
+        return false;
+    }
+
+    private static void sweep(Context c, AccessibilityNodeInfo root, List<String> texts) {
+        long now = System.currentTimeMillis();
+        if (now > sweepUntil || now - sweptAt < 1_500L || !deliveredBox(texts)) return;
+        AccessibilityNodeInfo close = dismissButton(root);
+        if (close == null) return;
+        sweptAt = now;
+        sweepUntil = Math.min(sweepUntil, now + 3_000L);
+        tap(close);
+        Store.logCam(c, "Carbs for CamAPS: closed CamAPS's Delivered box after the run");
+    }
+
+    private static void startSweep(Context c, boolean meal) {
+        long now = System.currentTimeMillis();
+        sweepUntil = now + (meal ? SWEEP_MEAL_MS : SWEEP_MS);
+        AccessibilityService svc = svcRef;
+        if (svc == null) return;
+        for (long delay : SWEEP_LOOKS_MS) {
+            main().postDelayed(() -> {
+                if (active()) return;
+                try {
+                    AccessibilityNodeInfo root = camapsRoot(svc);
+                    if (root != null) sweep(c, root, visibleTexts(root));
+                } catch (RuntimeException ignored) { }
+            }, delay);
+        }
+    }
     private static AccessibilityService svcRef;
 
     static boolean enabled(Context c) {
@@ -600,7 +652,10 @@ final class CarbFill {
     /** From the screen reader, for each CamAPS screen. Does nothing unless a request is live. */
     static void maybeAct(Context c, AccessibilityService svc, AccessibilityNodeInfo root, List<String> texts) {
         Req r = req;
-        if (r == null || r.finished) return;
+        if (r == null || r.finished) {
+            sweep(c, root, texts);
+            return;
+        }
         svcRef = svc;
         long now = System.currentTimeMillis();
         if (now > r.deadline) {
@@ -689,7 +744,7 @@ final class CarbFill {
                 break;
             }
             case DISMISS_INFO: {
-                AccessibilityNodeInfo close = closeButton(root);
+                AccessibilityNodeInfo close = dismissButton(root);
                 if (close == null) {
                     finish(c, r, false, "I couldn't find the close button on CamAPS's information popup", root);
                     return;
@@ -1046,6 +1101,7 @@ final class CarbFill {
             return;
         }
         plan = null;
+        startSweep(c, ok && r.kind == Kind.MEAL);
         notifyResult(c, p, r, ok, problem);
     }
 
@@ -1149,6 +1205,14 @@ final class CarbFill {
             }
         }
         return best;
+    }
+
+    /** How the Information popup is closed: its "Acknowledge and dismiss" button if it has one, else its X. */
+    static AccessibilityNodeInfo dismissButton(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> all = new ArrayList<>();
+        flatten(root, all, 0);
+        AccessibilityNodeInfo ack = clickableUp(byText(all, "Acknowledge and dismiss"));
+        return ack != null ? ack : closeButton(root);
     }
 
     /** The X of the "Information" popup: the rightmost clickable node on the title's row. */
