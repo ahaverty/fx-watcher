@@ -446,7 +446,10 @@ public class CarbFillTest {
         java.util.TreeSet<String> looked = new java.util.TreeSet<>();
         java.util.regex.Matcher bm = java.util.regex.Pattern.compile("byText\\(all, \"([^\"]+)\"\\)").matcher(code);
         while (bm.find()) looked.add(bm.group(1));
-        assertEquals(new java.util.TreeSet<>(Arrays.asList("Add meal", "Confirm", "Continue", "Information", "Next", "Now")), looked);
+        // ("Acknowledge and dismiss" only closes the Information box: dismissButton, behind DISMISS_INFO and the after-run sweep)
+        assertEquals(new java.util.TreeSet<>(Arrays.asList("Acknowledge and dismiss", "Add meal", "Confirm", "Continue", "Information", "Next", "Now")), looked);
+        assertEquals(1, count(code, "byText(all, \"Acknowledge and dismiss\")"));
+        assertEquals(2, count(code, "dismissButton(root)"));
         // Confirm is looked up in one place only, and only the two steps that follow a verified read-back call it
         assertEquals(1, count(code, "byText(all, \"Confirm\")"));
         // five Confirm taps: carbs box, glucose box, the Add meal final box, the Off box, the Start box
