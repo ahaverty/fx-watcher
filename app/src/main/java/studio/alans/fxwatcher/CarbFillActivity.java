@@ -19,6 +19,7 @@ public class CarbFillActivity extends Activity {
         int grams = getIntent().getIntExtra(EXTRA_GRAMS, -1);
         String label = getIntent().getStringExtra(EXTRA_LABEL);
         CarbFill.Kind kind = getIntent().getBooleanExtra(EXTRA_LOW, false) ? CarbFill.Kind.LOW : CarbFill.Kind.MEAL;
+        if ("widget hypo".equals(label)) CalmCarbWidget.disarm(this);
         String no = CarbFill.request(this, grams, label == null ? "widget" : label, kind);
         if (no != null) Toast.makeText(this, no, Toast.LENGTH_LONG).show();
         finish();

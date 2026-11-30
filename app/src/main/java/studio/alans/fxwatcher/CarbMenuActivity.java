@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * The widget's three-dots menu: your snack amounts for the bolus calculator and low treatment amounts in
- * one tap, then the slow meal, the slider and, last, a meal or snack added without a bolus. Snack amounts under 20 g are hidden while low or heading
+ * one tap (a low treatment needs a second "Confirm" tap: CamAPS records it as soon as it is confirmed), then the slow meal, the slider and, last, a meal or snack added without a bolus. Snack amounts under 20 g are hidden while low or heading
  * low. An app widget can't take a long press, so this is the other way in. Each row asks CarbFill (which
  * never delivers) or opens the carbs sheet.
  */
@@ -45,10 +45,12 @@ public class CarbMenuActivity extends Activity {
             card.addView(chips(snacks, R.drawable.pill_meal, CarbFill.Kind.MEAL));
         }
 
-        card.addView(label("Low treatment, no bolus"));
+        card.addView(label("Hypo treatment, no bolus (tap, then Confirm)"));
         List<Integer> lows = new ArrayList<>();
         for (int g : CarbOptions.LOW_CHIPS) lows.add(g);
         card.addView(chips(lows, R.drawable.pill_low, CarbFill.Kind.LOW));
+        confirm = confirmBar();
+        card.addView(confirm);
 
         card.addView(item("Slowly absorbed meal\u2026", CarbSheetActivity.SLOW));
         card.addView(item("Bolus slider\u2026", CarbSheetActivity.MEAL));
@@ -64,12 +66,52 @@ public class CarbMenuActivity extends Activity {
             lp.setMargins(dp(4), dp(6), dp(4), dp(6));
             line.addView(chip, lp);
             chip.setOnClickListener(v -> {
+                if (kind == CarbFill.Kind.LOW) {
+                    armLow(g);
+                    return;
+                }
                 String no = CarbFill.request(this, g, "menu", kind);
                 if (no != null) Toast.makeText(this, no, Toast.LENGTH_LONG).show();
                 finish();
             });
         }
         return line;
+    }
+
+    private TextView confirm;
+    private int armedG = -1;
+    private long armedAt;
+
+    /**
+     * A low chip's tap only arms it: a separate Confirm bar shows under the chips (not under your finger, so a
+     * double tap can't log it). True only for a tap on that bar within ARM_MS of arming the same amount.
+     */
+    private void armLow(int g) {
+        armedG = g;
+        armedAt = System.currentTimeMillis();
+        confirm.setText("Confirm " + g + " g hypo treatment");
+        confirm.setVisibility(android.view.View.VISIBLE);
+        confirm.postDelayed(() -> {
+            if (System.currentTimeMillis() - armedAt >= WidgetConfirm.ARM_MS) {
+                confirm.setVisibility(android.view.View.GONE);
+                armedG = -1;
+            }
+        }, WidgetConfirm.ARM_MS + 50);
+    }
+
+    private TextView confirmBar() {
+        TextView t = row("", R.drawable.chip_low_armed, true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        lp.setMargins(dp(4), dp(4), dp(4), dp(6));
+        t.setLayoutParams(lp);
+        t.setVisibility(android.view.View.GONE);
+        t.setOnClickListener(v -> {
+            if (armedG < 0 || System.currentTimeMillis() - armedAt >= WidgetConfirm.ARM_MS) return;
+            String no = CarbFill.request(this, armedG, "menu", CarbFill.Kind.LOW);
+            if (no != null) Toast.makeText(this, no, Toast.LENGTH_LONG).show();
+            finish();
+        });
+        return t;
     }
 
     private int dp(int v) {

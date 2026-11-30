@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.14.3:** hypo treatments from the one-row widget and the three-dots menu need a second **Confirm** tap, because CamAPS records them the moment they are confirmed. On the widget, the purple **15 hypo** chip only arms; **Confirm** then shows at the far left and **Cancel** where the chip was, for six seconds, so a double tap can't log it. In the menu a separate Confirm bar appears under the hypo amounts. The widget frame no longer turns purple while low (purple is only the low chip and the word), and the other amounts read **bolus** so they aren't mistaken for treatments. Carbs for CamAPS now closes CamAPS's finished "Delivered X U of insulin." box itself instead of stopping on it.
+
 **New in v3.14.2:** the carbs sheet's **Meal** tab is now called **Bolus** (it is the bolus calculator). A new last tab, **Meal**, records a **Meal or snack** through Add meal with no bolus; it is also at the bottom of the three-dots menu. The sheet shows up to six quick amounts.
 
 **New in v3.14.1:** snack-sized bolus amounts. The three-dots menu has a **Bolus calculator** row (10 and 15 g, change it in **Settings > Carbs for CamAPS**), and your widget quick amounts can now be under 20 g. Amounts under 20 g are hidden from the menu and the one-row widget while you are low or heading low.
