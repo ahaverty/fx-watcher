@@ -57,6 +57,7 @@ final class Nudges {
         SharedPreferences p = Store.p(c);
         NudgeRules.BolusLog log = boluses(p);
         NudgeRules.Bolus b = r.kind == BolusTracker.Kind.NEW ? log.add(r.at, r.units, r.carbs) : log.setCarbs(r.at, r.carbs);
+        DupGuards.delivered(c, r.at, r.units, r.carbs);
         if (b != null && !b.alerted && p.getBoolean(Store.NUDGE_DUPLICATE, false) && Phone.readerOn(c)) {
             // Without the screen reader a CamAPS re-post can't be told from a real second bolus.
             NudgeRules.Bolus first = NudgeRules.duplicateOf(log, b);

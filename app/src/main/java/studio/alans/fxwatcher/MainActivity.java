@@ -371,6 +371,9 @@ public class MainActivity extends Activity {
                 + "checking. Only ever a notification: nothing changes in CamAPS or the pump, and no "
                 + "dose is suggested. Each one that fires is noted in Nightscout. In the night hours "
                 + "the first two make no sound.", 14));
+        CheckBox dupGuard = box("Duplicate bolus guard: a card over CamAPS's calculator or Add meal before you tap "
+                + "Deliver or Confirm, when the same carbs went in the last 15 min (on by default, needs the screen reader)",
+                p.getBoolean(Store.DUP_GUARD, true));
         CheckBox nudgeDuplicate = box("Possible duplicate bolus (needs the screen reader)",
                 p.getBoolean(Store.NUDGE_DUPLICATE, false));
         CheckBox nudgeBoost = box("Boost after a slow meal (needs Nightscout, to check for #alcohol notes)",
@@ -481,6 +484,7 @@ public class MainActivity extends Activity {
                     .putInt(Store.TREAT_MIN, Treating.clampMinutes(intOf(treatMin, Treating.DEF_MIN)))
                     .putString(Store.LOWWARN_MODE, lowModes[Math.max(0, lowMode.getCheckedRadioButtonId() - 1000)])
                     .putBoolean(Store.NUDGE_DUPLICATE, nudgeDuplicate.isChecked())
+                    .putBoolean(Store.DUP_GUARD, dupGuard.isChecked())
                     .putBoolean(Store.NUDGE_BOOST, nudgeBoost.isChecked())
                     .putBoolean(Store.NUDGE_BEDTIME, nudgeBedtime.isChecked())
                     .putBoolean(Store.SHARE_BOLUS, shareBolus.isChecked())

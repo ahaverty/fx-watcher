@@ -454,6 +454,23 @@ public class CamapsListener extends NotificationListenerService {
     }
 
     /** The missed bolus check: state alert / cleared / dismissed, with the calculator's values. */
+    /** Duplicate bolus guard events {type: dup_guard, state: shown|cancelled|continued|closed, ...}. */
+    static void forwardDupGuard(Context c, String state, double carbs, double earlierCarbs, long earlierAt, boolean test) {
+        try {
+            JSONObject j = new JSONObject();
+            j.put("type", "dup_guard");
+            j.put("state", state);
+            j.put("carbs", carbs);
+            j.put("earlier_carbs", earlierCarbs);
+            j.put("earlier_at", earlierAt);
+            j.put("test", test);
+            j.put("ts", System.currentTimeMillis());
+            post(c, j.toString());
+        } catch (Exception ignored) {
+            // nothing to send
+        }
+    }
+
     static void forwardMissedBolus(Context c, String state, double carbs, double units, String message) {
         try {
             JSONObject j = new JSONObject();

@@ -76,6 +76,10 @@ final class BolusWatch {
         p.edit().putInt("cd_last_secs", secsLeft).putLong("cd_last_at", now).apply();
         MissedBolus.Event e = m.countdown(now, fastSec(c) * 1000L);
         save(p, m);
+        // Deliver was tapped: the guard counts it from now, delivered or not yet.
+        boolean recent = m.calcAt > 0 && now - m.calcAt <= 10 * 60_000L;
+        DupGuards.deliverTapped(c, recent && m.calcCarbs > 0 ? m.calcCarbs : Double.NaN,
+                recent && m.calcUnits > 0 ? m.calcUnits : Double.NaN, now);
         if (e == MissedBolus.Event.STARTED) {
             p.edit().putLong("cd_first_at", now).apply();
             Store.logCam(c, "Deliver tapped (countdown seen): " + MissedBolus.num(m.units) + " U, alert at "

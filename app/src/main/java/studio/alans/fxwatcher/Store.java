@@ -157,6 +157,8 @@ final class Store {
     static final String NUDGE_BED_NIGHT = "nudge_bed_night"; // the night the bedtime nudge last went out
     static final String NUDGE_IOB = "nudge_iob";           // active insulin last read from CamAPS
     static final String NUDGE_IOB_AT = "nudge_iob_at";
+    static final String DUP_GUARD = "dup_guard";           // duplicate bolus guard over CamAPS (on unless turned off)
+    static final String DUP_GUARD_ENTRIES = "dup_guard_entries"; // recent Deliver taps, deliveries, Add meals (DupGuard)
     static final String RD_ACTIVE = "rd_active";        // Boost/Ease-off running, as JSON (CamapsReader)
     static final String RD_PENDING = "rd_pending";      // Boost/Ease-off duration just confirmed, as JSON
     static final String RD_CALC = "rd_calc";            // last bolus calculator values seen, as JSON

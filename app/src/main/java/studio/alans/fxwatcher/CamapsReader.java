@@ -65,6 +65,13 @@ public class CamapsReader extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         Store.log(this, "CamAPS screen reader on");
+        DupGuards.service = this;
+    }
+
+    @Override
+    public boolean onUnbind(android.content.Intent intent) {
+        DupGuards.service = null;
+        return super.onUnbind(intent);
     }
 
     @Override
@@ -294,6 +301,36 @@ public class CamapsReader extends AccessibilityService {
         }
 
         if (!known) unknownScreen(items);
+        guard(items, now);
+    }
+
+    /** The duplicate bolus guard: the calculator or Add meal's final box, with what it shows. */
+    private void guard(List<Item> items, long now) {
+        try {
+            List<String> texts = new ArrayList<>();
+            boolean busy = false;
+            for (Item it : items) {
+                texts.add(it.text);
+                if (DELIVERY_COUNTDOWN.matcher(it.text).find() || it.text.startsWith("Delivering")
+                        || it.text.startsWith("Delivered")) busy = true;
+            }
+            DupGuard.Kind kind = null;
+            double carbs = Double.NaN;
+            int total = indexOf(items, "Total Units"), cho = indexOf(items, "g CHO");
+            if (total > 0) {
+                kind = DupGuard.Kind.CALC;
+                if (cho >= 0 && cho + 1 < items.size() && NUM.matcher(items.get(cho + 1).text).matches()) {
+                    carbs = num(items.get(cho + 1).text);
+                }
+            } else if (isMealDialog(texts) && !"hypo".equals(mealType)) {
+                kind = "slow".equals(mealType) ? DupGuard.Kind.SLOW : DupGuard.Kind.MEAL;
+                double a = mealDialogAmount(texts);
+                if (a > 0) carbs = a;
+            }
+            DupGuards.screen(this, kind, carbs, busy, now);
+        } catch (Exception ex) {
+            Log.w(TAG, "dup guard", ex);   // the guard must never get in the way of reading
+        }
     }
 
     /**
@@ -438,6 +475,7 @@ public class CamapsReader extends AccessibilityService {
                 }
                 Nightscout.postTreatment(this, t);
                 BolusBroadcast.carbs(this, now, mealAmount, mealType);
+                DupGuards.mealConfirmed(this, mealType, mealAmount, now);
                 mealAmount = -1;
                 return;
             }

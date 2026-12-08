@@ -32,6 +32,9 @@ import java.util.Arrays;
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --ei quiet 30   (quiet event for 30 min; --es cmd quiet_end ends it)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd log_dump  (the app's event log to logcat, tag FXWatcherLog)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es overlay working|done|stopped|off   (Carbs for CamAPS edge line, look only)
+ *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es dup_sim 46,6.6 --ei ago 2   (duplicate guard: a test bolus 2 min ago; open CamAPS's calculator, type 46 g, never Deliver)
+ *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd dup_clear   (drop the guard's test entries)
+ *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es dup_preview card|soft   (the guard's card or line, look only)
  */
 public class DebugReceiver extends BroadcastReceiver {
     @Override
@@ -105,6 +108,13 @@ public class DebugReceiver extends BroadcastReceiver {
         else if ("done".equals(overlay)) WorkingOverlay.finished(c, true, "Your turn · check, then Next and Deliver");
         else if ("stopped".equals(overlay)) WorkingOverlay.finished(c, false, "Stopped · your turn");
         else if ("off".equals(overlay)) WorkingOverlay.hide();
+        String dupSim = i.getStringExtra("dup_sim");
+        if (dupSim != null) {
+            String[] gu = dupSim.split(",");
+            DupGuards.simulate(c, Double.parseDouble(gu[0]), Double.parseDouble(gu[1]), i.getIntExtra("ago", 2));
+        }
+        String dupPreview = i.getStringExtra("dup_preview");
+        if (dupPreview != null) DupGuards.preview(c, dupPreview);
         if (i.hasExtra("quiet")) Quiet.start(c, System.currentTimeMillis() + i.getIntExtra("quiet", 30) * 60_000L);
         String cmd = i.getStringExtra("cmd");
         if (cmd != null) {
@@ -118,6 +128,7 @@ public class DebugReceiver extends BroadcastReceiver {
                 case "bed_tick": Bedtime.tick(c); break;
                 case "bolus_check": BolusWatch.check(c); break;
                 case "quiet_end": Quiet.end(c, "over adb"); break;
+                case "dup_clear": DupGuards.clearTests(c); break;
                 case "log_dump":
                     for (String l : Store.p(c).getString(Store.LOG, "").split("\n")) android.util.Log.i("FXWatcherLog", l);
                     break;

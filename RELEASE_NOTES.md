@@ -11,7 +11,9 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
-**New in v3.15.0:** the first public release of everything in 3.14.0 to 3.14.3 below (the calm setup, Carbs for CamAPS with its widgets and plan runner, snack amounts, hypo treatments needing a second Confirm). Meal Log 0.16.1's **Run in CamAPS** needs this version.
+**New in v3.16.0:** a duplicate bolus guard. When CamAPS's bolus calculator or Add meal box shows the same carbs as an entry FX Watcher saw in the last 15 min (within 25% or 5 g, 15 g or more), a card covers Deliver and Confirm: "You already entered 46 g at 15:56 (6.6 U delivered). CamAPS can take a few minutes to show it." Tap **Cancel** or **It's new food**; it never touches CamAPS. A one-line note shows when you open the calculator within 10 min of a bolus. On by default (Settings > Nudges).
+
+**v3.15.0:** the first public release of everything in 3.14.0 to 3.14.3 below (the calm setup, Carbs for CamAPS with its widgets and plan runner, snack amounts, hypo treatments needing a second Confirm). Meal Log 0.16.1's **Run in CamAPS** needs this version.
 
 **v3.14.3:** hypo treatments from the one-row widget and the three-dots menu need a second **Confirm** tap, because CamAPS records them the moment they are confirmed. On the widget, the purple **15 hypo** chip only arms; **Confirm** then shows at the far left and **Cancel** where the chip was, for six seconds, so a double tap can't log it. In the menu a separate Confirm bar appears under the hypo amounts. The widget frame no longer turns purple while low (purple is only the low chip and the word), and the other amounts read **bolus** so they aren't mistaken for treatments. Carbs for CamAPS now closes CamAPS's finished "Delivered X U of insulin." box itself instead of stopping on it.
 

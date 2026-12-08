@@ -216,6 +216,21 @@ In the night hours (Settings > Night and battery) the duplicate and Boost nudges
 bedtime one is meant for that time and does. Home Assistant can add its own nudges, shown and
 logged the same way: see [docs/home-assistant.md](docs/home-assistant.md#8-nudges-from-home-assistant).
 
+**Duplicate bolus guard** (on by default, needs the screen reader; switch in Settings > Nudges).
+CamAPS can take a few minutes to show a bolus in its graph and history, so the same meal can go in
+twice (6 Dec 2026: 46 g at 15:56 and again at 15:58). When the bolus calculator, or Add meal's final
+Meal box, shows 15 g or more and FX Watcher saw the same kind of entry in the last 15 min with
+similar carbs (within 25% or 5 g), a card covers the screen, Deliver and Confirm included, before the
+tap: "You already entered 46 g at 15:56 (6.6 U delivered)." **Cancel** or **It's new food** only close
+the card; it never taps or changes anything in CamAPS. Back still works, and the card goes when CamAPS
+leaves that screen. A Deliver tap counts even before CamAPS confirms the delivery. Hypo treatments are
+never guarded, and a bolus followed by a Slowly absorbed meal of the same size is not a duplicate. A
+softer one-line note, which can't be touched, shows when the calculator opens within 10 min of any
+bolus ("Last bolus 8 min ago, 3.2 U still on board." with CamAPS's own recent figure, otherwise the
+units delivered) or with a similar entry 15 to 30 min ago. Each card (shown, cancelled, continued,
+closed) goes to the CamAPS log, Nightscout (`#nudge #dupguard`) and the Home Assistant webhook
+(`{type: dup_guard, state, carbs, earlier_carbs, earlier_at}`).
+
 ### Early low warning
 
 A buzz and a notification, with no sound, when glucose is on course to go under 3.9: "Low coming. Take
