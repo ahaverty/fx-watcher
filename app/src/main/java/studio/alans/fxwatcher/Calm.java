@@ -182,8 +182,15 @@ final class Calm {
         return CalmState.historyJson(input(c, now).readings, now);
     }
 
-    /** What the watch and widget read, worked out now (so age_min is right when it is asked for). */
+    /**
+     * What the watch reads, worked out now (so age_min is right when it is asked for). It goes through refresh,
+     * so the widgets and the Garmin push get the very same result at the same moment: the face and the widget
+     * can never show two different words (9 Dec 2026, face "in range" while the widget said "Easing down").
+     */
     static String json(Context c) {
+        refresh(c);
+        String j = Store.p(c).getString(Store.CALM_JSON, "");
+        if (!j.isEmpty()) return j;
         long now = System.currentTimeMillis();
         CalmState.Input in = input(c, now);
         CalmState.Result r = CalmState.compute(in);

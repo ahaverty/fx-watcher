@@ -25,16 +25,20 @@ arrive as notifications (the Low coming buzz, Treating, CamAPS alerts) through G
 
 | State | Ring | Word |
 |---|---|---|
-| steady | the glance colour: in range green `#1FA47F`, low side amber `#C29000`, high orange `#E47426`, very high purple `#A378F0` | the glance word: steady, easing down, low side, falling, may go low, high |
+| steady | the glance colour: in range green `#1FA47F`, low side amber `#C29000`, high orange `#E47426`, very high purple `#A378F0` | the glance word: Steady, Easing down, Low side, Falling, may go low, High |
 | handled | orange `#E47426` (or the glance colour) | handled |
 | check | orange `#E47426` | check |
-| low_soon, treating | red `#E8506E` | low in ~20 min, falling fast, low, treating |
-| no reading for 15 min, or the phone is out of reach | grey | no data |
+| low_soon, treating | red `#E8506E` | Low in ~20 min, Falling fast, Low, Treating |
+| no reading for 15 min, or the phone is out of reach | grey | No data |
 
 Since FX Watcher 3.17.0 / Calm face and Calm number 1.2.0 (9 Dec 2026) the word and colour come from one shared
 glance status (`GlanceStatus.java`, a port of the glucose co-pilot's `glance.py`, with shared test vectors): it never
 says steady while a low is forecast within 30 min, and the colours are the glucose band palette Meal Log and the
 walks page use. The Calm number shows the phone's `label` in its `label_colour` while it is under 7 min old.
+
+Calm face 1.2.1 (FX Watcher 3.17.1) shows the word as the phone writes it, capitalised like the widget ("Easing down",
+not "easing down"), drops to a smaller font when a long word would touch the ring, and ignores a background fetch
+older than the last push. Each state.json request also redraws the phone widgets from the same result.
 
 ## Build and sideload (needs your OK to install the SDK)
 

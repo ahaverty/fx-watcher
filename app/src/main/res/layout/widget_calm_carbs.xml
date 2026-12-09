@@ -15,7 +15,7 @@
         android:id="@+id/cc_status"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1.15"
+        android:layout_weight="1.6"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -26,13 +26,20 @@
             android:contentDescription="@null"
             android:src="@drawable/calm_dot" />
 
+        <!-- Only used where the widget is too short for the two-line layout (widget_calm_carbs_tall): the word
+             shrinks and may wrap to two lines rather than end in "Easin..." -->
         <TextView
             android:id="@+id/cc_word"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:ellipsize="end"
-            android:maxLines="1"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:autoSizeMaxTextSize="16sp"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center_vertical"
+            android:lineSpacingMultiplier="0.9"
+            android:maxLines="2"
             android:text="Steady"
             android:textColor="#FF1FA89A"
             android:textSize="16sp"

@@ -16,7 +16,9 @@ import android.widget.RemoteViews;
 import java.util.List;
 
 /**
- * One slim row: the calm state's dot and word, your three common carb amounts and a three-dots menu.
+ * One slim row: the calm state's dot and word, your three common carb amounts and a three-dots menu. Where the
+ * widget is tall enough (a normal home screen row) the word sits on its own line above the amounts, so the
+ * longest glance words always fit; a shorter widget keeps the single row with a shrinking, wrapping word.
  * A tap on an amount starts the bolus-calculator fill for it (a plan from Meal Log comes first, in teal);
  * CamAPS still asks you before anything is delivered. When glucose is under 5.0 or heading low, the bolus
  * amounts under 20 g go away and the last slot becomes a purple "15 hypo". A hypo treatment is recorded by
@@ -93,8 +95,25 @@ public class CalmCarbWidget extends AppWidgetProvider {
         return sb;
     }
 
+    /** Tall enough (dp) for the status word on its own line above the amounts. A home screen row is about 58. */
+    static final float TALL_MIN_HEIGHT_DP = 50f, NARROWEST_DP = 120f;
+
     private static void push(Context c, AppWidgetManager mgr, int[] ids, CalmState.Result r) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_calm_carbs);
+        RemoteViews row = views(c, R.layout.widget_calm_carbs, r);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            // The launcher picks the layout for each widget's own size: the word gets its own line whenever the
+            // widget is tall enough, so "Easing down" or "Falling, may go low" is never cut to "Easin..." (9 Dec 2026).
+            java.util.Map<android.util.SizeF, RemoteViews> m = new java.util.HashMap<>();
+            m.put(new android.util.SizeF(NARROWEST_DP, 1f), row);
+            m.put(new android.util.SizeF(NARROWEST_DP, TALL_MIN_HEIGHT_DP), views(c, R.layout.widget_calm_carbs_tall, r));
+            mgr.updateAppWidget(ids, new RemoteViews(m));
+        } else {
+            mgr.updateAppWidget(ids, row);
+        }
+    }
+
+    private static RemoteViews views(Context c, int layout, CalmState.Result r) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         long now = System.currentTimeMillis();
         String colour = r.stale ? CalmState.GREY : r.color;
         v.setInt(R.id.cc_dot, "setColorFilter", Color.parseColor(colour));
@@ -146,7 +165,7 @@ public class CalmCarbWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.cc_more, PendingIntent.getActivity(c, 951,
                 new Intent(c, CarbMenuActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        mgr.updateAppWidget(ids, v);
+        return v;
     }
 
     /** First tap on a hypo button: only arms it. */

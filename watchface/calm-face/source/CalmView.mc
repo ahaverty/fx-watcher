@@ -1,6 +1,7 @@
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -35,12 +36,12 @@ class CalmView extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
-    // The ring colour and the word. Never a number. Any surprise in the stored state is "no data".
+    // The ring colour and the word. Never a number. Any surprise in the stored state is "No data".
     function look() {
         try {
             return lookAt();
         } catch (ex) {
-            return [GREY, "no data"];
+            return [GREY, "No data"];
         }
     }
 
@@ -48,22 +49,23 @@ class CalmView extends WatchUi.WatchFace {
         var s = Application.Storage.getValue("state") as Dictionary?;
         var fetched = Application.Storage.getValue("fetched");
         if (s == null || fetched == null) {
-            return [GREY, "no data"];
+            return [GREY, "No data"];
         }
         var age = s["age_min"];
         if (age == null || age < 0) {
-            return [GREY, "no data"];
+            return [GREY, "No data"];
         }
         var minutes = age + (Time.now().value() - fetched) / 60;
         if (minutes > STALE_MIN) {
-            return [GREY, "no data"];
+            return [GREY, "No data"];
         }
         var colour = colourOf(s["state"], s["colour"]);
         var word = s["word"];
         if (word == null) {
             word = "";
         }
-        return [colour, word.toLower()];
+        // As the phone writes it, capitalised like the widget ("Easing down"), since 1.2.1
+        return [colour, word];
     }
 
     // Use the phone's colour if it parses, else the colour for the state.
@@ -127,10 +129,26 @@ class CalmView extends WatchUi.WatchFace {
 
         // The one word, in the ring's colour, below the time (hidden asleep to save the screen)
         if (!asleep) {
+            var y = cy + (h * 0.22);
             dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, cy + (h * 0.22), Graphics.FONT_SMALL, word,
+            dc.drawText(cx, y, fontFor(dc, word, cx, y - cy), word,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
+    }
+
+    // The biggest of small, tiny and xtiny that fits inside the ring at that height, so the longest glance words
+    // ("Falling, may go low", "Very high, rising") are never clipped by the ring.
+    function fontFor(dc, text, r, dy) {
+        var inner = r - 9 - 7 - 6;
+        var half2 = inner * inner - dy * dy;
+        var room = half2 > 0 ? 2 * Math.sqrt(half2) : r;
+        var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        for (var i = 0; i < fonts.size(); i++) {
+            if (dc.getTextWidthInPixels(text, fonts[i]) <= room) {
+                return fonts[i];
+            }
+        }
+        return Graphics.FONT_XTINY;
     }
 
     // Half brightness, for the always-on screen.

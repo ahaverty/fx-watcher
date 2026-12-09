@@ -37,6 +37,8 @@ final class GarminPush {
     private static String lastKey = "";
     private static long lastSentAt;
     private static Handler mainHandler;
+    private static Map<String, Object> pending;
+    private static boolean retryPosted;
 
     private static synchronized Handler main() {
         if (mainHandler == null) mainHandler = new Handler(Looper.getMainLooper());
@@ -132,10 +134,32 @@ final class GarminPush {
         }
         String key = key(message);
         long now = SystemClock.elapsedRealtime();
-        if (!due(key, lastKey, now, lastSentAt)) return;
-        lastKey = key;
-        lastSentAt = now;
         final Context app = c.getApplicationContext();
+        synchronized (GarminPush.class) {
+            if (!due(key, lastKey, now, lastSentAt)) {
+                // A change inside the 20 s gap used to be dropped until the next recompute, minutes later, so the
+                // face could keep an older word than the widget. Keep the newest and send it when the gap is over.
+                if (!key.equals(lastKey)) {
+                    pending = message;
+                    if (!retryPosted) {
+                        retryPosted = true;
+                        main().postDelayed(() -> {
+                            Map<String, Object> m;
+                            synchronized (GarminPush.class) {
+                                m = pending;
+                                pending = null;
+                                retryPosted = false;
+                            }
+                            if (m != null) push(app, m);
+                        }, Math.max(1_000L, MIN_GAP_MS - (now - lastSentAt) + 500L));
+                    }
+                }
+                return;
+            }
+            pending = null;
+            lastKey = key;
+            lastSentAt = now;
+        }
         main().post(() -> {
             try {
                 List<IQDevice> devices = q.getConnectedDevices();

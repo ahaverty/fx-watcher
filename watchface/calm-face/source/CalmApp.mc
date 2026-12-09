@@ -57,6 +57,27 @@ class CalmApp extends Application.AppBase {
         }
     }
 
+    // The phone's "updated" (seconds) of this state is before the one kept already.
+    function older(d as Dictionary) as Boolean {
+        try {
+            var s = Application.Storage.getValue("state") as Dictionary?;
+            if (s == null) {
+                return false;
+            }
+            var a = d["updated"];
+            var b = s["updated"];
+            if (a instanceof Lang.Number && b instanceof Lang.Number) {
+                return a < b;
+            }
+            if (a != null && b != null) {
+                return a.toLong() < b.toLong();
+            }
+        } catch (ex) {
+            return false;
+        }
+        return false;
+    }
+
     // Keep a state, and when it arrived. The face computes the age from this.
     function remember(d as Dictionary) as Void {
         try {
@@ -80,7 +101,10 @@ class CalmApp extends Application.AppBase {
     function onBackgroundData(data) {
         try {
             if (data instanceof Lang.Dictionary && data.hasKey("state")) {
-                remember(data);
+                // A background fetch can be handed over minutes late: never let it replace a newer push.
+                if (!older(data)) {
+                    remember(data);
+                }
             } else if (data instanceof Lang.Dictionary && data.hasKey("error")) {
                 Application.Storage.setValue("error", data["error"]);
             }
