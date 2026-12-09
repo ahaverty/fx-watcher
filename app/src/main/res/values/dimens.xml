@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Home screen widget corners. Android 12+ uses the launcher's own radius (values-v31). -->
-    <dimen name="widget_radius">24dp</dimen>
-    <dimen name="widget_chip_radius">12dp</dimen>
+    <!-- Home screen widget corners. A fixed, modest radius (3.18.1): the launcher radius felt extreme. -->
+    <dimen name="widget_radius">16dp</dimen>
+    <dimen name="widget_chip_radius">10dp</dimen>
 </resources>
