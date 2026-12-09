@@ -1,74 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The calm row when the widget has the height for it (a normal home screen row): the status word on its own
-     line above the amounts, so the longest glance words ("Falling, may go low") are never cut short. The same
-     view ids as widget_calm_carbs, which is kept for widgets too short for two lines. -->
+<!-- The calm row at a normal home screen row height (50 dp and up): the status word on its own line above the
+     amounts, so the longest glance words ("Falling, may go low") are never cut short. One translucent surface,
+     no outlines; colour is only on the dot and, when it matters, the word. The background and the word open
+     CamAPS; the amounts and the three dots are their own targets. Same view ids as the other two sizes. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/cc_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/card_teal"
-    android:gravity="center_vertical"
+    android:background="@drawable/widget_surface"
+    android:clipToOutline="true"
     android:orientation="vertical"
-    android:paddingStart="12dp"
-    android:paddingTop="4dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="5dp">
+    android:paddingStart="8dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="6dp">
 
     <LinearLayout
         android:id="@+id/cc_status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:minHeight="18dp"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
 
         <ImageView
             android:id="@+id/cc_dot"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
             android:contentDescription="@null"
             android:src="@drawable/calm_dot" />
 
         <TextView
             android:id="@+id/cc_word"
-            android:layout_width="match_parent"
+            style="@style/WidgetWord"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="7dp"
             android:ellipsize="end"
-            android:includeFontPadding="false"
             android:maxLines="1"
             android:text="Steady"
-            android:textColor="#FF1FA89A"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textSize="15sp" />
+
+        <!-- Gives way to the word: it is only a reminder of where the amounts go. -->
+        <TextView
+            android:id="@+id/cc_hint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_hint"
+            android:textColor="@color/widget_text_muted"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/cc_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="5dp"
         android:layout_weight="1"
         android:orientation="horizontal">
 
         <TextView
             android:id="@+id/cc_c1"
+            android:text="10 g"
             style="@style/QuickChip"
             android:layout_marginStart="0dp" />
 
         <TextView
             android:id="@+id/cc_c2"
+            android:text="15 g"
             style="@style/QuickChip" />
 
         <TextView
             android:id="@+id/cc_c3"
+            android:text="20 g"
             style="@style/QuickChip" />
 
-        <TextView
+        <ImageView
             android:id="@+id/cc_more"
-            style="@style/QuickChip"
-            android:layout_width="34dp"
-            android:layout_weight="0"
-            android:background="@drawable/chip_more"
-            android:text="⋯"
-            android:textSize="20sp" />
+            style="@style/QuickMore" />
     </LinearLayout>
 </LinearLayout>

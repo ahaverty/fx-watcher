@@ -294,6 +294,9 @@ and correction working, back in range by about 22:00"). *Check* is one of three 
 
 The status notification is silent and low importance, never shows a number, and is not shown at all while
 steady. The home-screen widget (long press, Widgets, FX Watcher) is a state dot and one word; tap opens CamAPS.
+The calm carbs widget adds your three quick amounts ("15 g": a tap fills that many grams of carbs into CamAPS's
+bolus calculator, and CamAPS asks before anything is delivered). Tap the word or the background to open CamAPS.
+It looks best at full width and two rows high; one row works too, with the word on its own line above the amounts.
 Setup notes, including which xDrip+ display and alert settings to switch off without touching collection or
 the Nightscout upload: `docs/calm-setup.md`.
 

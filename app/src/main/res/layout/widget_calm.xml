@@ -3,22 +3,24 @@
     android:id="@+id/calm_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/card_teal"
+    android:background="@drawable/widget_surface"
+    android:clipToOutline="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="14dp">
+    android:paddingStart="16dp"
+    android:paddingEnd="14dp">
 
     <ImageView
         android:id="@+id/calm_dot"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
+        android:layout_width="10dp"
+        android:layout_height="10dp"
         android:contentDescription="@null"
         android:src="@drawable/calm_dot" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -33,9 +35,9 @@
             android:gravity="center_vertical"
             android:maxLines="1"
             android:text="Steady"
-            android:textColor="#FFFFFFFF"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/widget_text"
+            android:textSize="22sp" />
 
         <TextView
             android:id="@+id/calm_text"
@@ -44,7 +46,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text=""
-            android:textColor="#FFB8BEC6"
+            android:textColor="@color/widget_text_muted"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>
