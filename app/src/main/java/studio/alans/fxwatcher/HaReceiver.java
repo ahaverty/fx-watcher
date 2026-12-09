@@ -23,6 +23,8 @@ import android.os.Bundle;
  *
  * Nudges Home Assistant decided on, the same way: intent_action studio.alans.fxwatcher.HA_NUDGE,
  * intent_extras "kind:walking,key:<webhook id>" (or kind:late_home). Shown and logged by Nudges.
+ * Optional "timeout_s:<seconds>:int": how long it stays in the shade (1 min to 12 h; default 30 min
+ * for walking, 2 h for late_home).
  */
 public class HaReceiver extends BroadcastReceiver {
 
@@ -48,7 +50,7 @@ public class HaReceiver extends BroadcastReceiver {
             return;
         }
         if (HA_NUDGE.equals(i.getAction())) {
-            Nudges.fromHa(c, String.valueOf(x.get("kind")));
+            Nudges.fromHa(c, String.valueOf(x.get("kind")), x.get("timeout_s"));
             return;
         }
         long until;

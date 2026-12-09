@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**v3.16.1:** nudges clear themselves. The walking and Boost nudges leave the notification shade after 30 min, the bedtime and late home Ease-off ones after 2 h, so an old "Ease-off?" doesn't sit there for the rest of the day. A new nudge of the same kind replaces the old one, and switching Ease-off on clears the walking, late home and bedtime nudges. Home Assistant can set the time per nudge with a `timeout_s` extra (see the [guide](https://github.com/ahaverty/fx-watcher/blob/main/docs/home-assistant.md#8-nudges-from-home-assistant)). The duplicate bolus nudge and the alarms are unchanged.
+
 **New in v3.16.0:** a duplicate bolus guard. When CamAPS's bolus calculator or Add meal box shows the same carbs as an entry FX Watcher saw in the last 15 min (within 25% or 5 g, 15 g or more), a card covers Deliver and Confirm: "You already entered 46 g at 15:56 (6.6 U delivered). CamAPS can take a few minutes to show it." Tap **Cancel** or **It's new food**; it never touches CamAPS. A one-line note shows when you open the calculator within 10 min of a bolus. On by default (Settings > Nudges).
 
 **v3.15.0:** the first public release of everything in 3.14.0 to 3.14.3 below (the calm setup, Carbs for CamAPS with its widgets and plan runner, snack amounts, hypo treatments needing a second Confirm). Meal Log 0.16.1's **Run in CamAPS** needs this version.

@@ -281,7 +281,12 @@ you are out walking with insulin on board. FX Watcher shows them and notes them 
 ```
 
 FX Watcher drops it if Ease-off is already on. `walking` makes no sound in the night hours;
-`late_home` is meant for night-time and does. To decide when to send them, Home Assistant gets
+`late_home` is meant for night-time and does.
+
+Each nudge clears itself from the shade: `walking` after 30 min, `late_home` after 2 h. To choose
+the time for one nudge, add `timeout_s` in seconds (1 min to 12 h; anything else keeps the
+default), e.g. `intent_extras: "kind:walking,timeout_s:1200:int,key:<webhook id>"`. A new nudge of
+the same kind replaces the old one, and switching Ease-off on in CamAPS clears it. To decide when to send them, Home Assistant gets
 `insulin_state` messages (below).
 
 ---

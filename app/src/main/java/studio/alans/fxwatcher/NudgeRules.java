@@ -331,6 +331,40 @@ final class NudgeRules {
         return null;
     }
 
+    // ── How long a nudge stays in the shade ──────────────────────────────────────
+
+    /** Nudges about now (walking, Boost) go after 30 min; the bedtime and late home Ease-off ones after 2 h. */
+    static final long TIMEOUT_NOW = 30 * 60_000L, TIMEOUT_BEDTIME = 2 * 60 * 60_000L;
+    /** A timeout_s from Home Assistant is used only between 1 min and 12 h. */
+    static final long TIMEOUT_MIN_S = 60, TIMEOUT_MAX_S = 12 * 60 * 60;
+    static final String BEDTIME = "bedtime", BOOST = "boost", DUPLICATE = "duplicate";
+
+    /**
+     * How long this kind of nudge stays before Android removes it, in ms; 0 = it stays until swiped
+     * (the duplicate bolus one is a safety check and is never timed out).
+     */
+    static long timeout(String kind) {
+        if (WALKING.equals(kind) || BOOST.equals(kind)) return TIMEOUT_NOW;
+        if (BEDTIME.equals(kind) || LATE_HOME.equals(kind)) return TIMEOUT_BEDTIME;
+        return 0;
+    }
+
+    /**
+     * The timeout for a nudge Home Assistant sent: its optional timeout_s extra (seconds) when it is a
+     * number from 1 min to 12 h, else the kind's own.
+     */
+    static long haTimeout(String kind, Object timeoutS) {
+        if (timeoutS != null) {
+            try {
+                long s = Math.round(Double.parseDouble(String.valueOf(timeoutS).trim()));
+                if (s >= TIMEOUT_MIN_S && s <= TIMEOUT_MAX_S) return s * 1000L;
+            } catch (NumberFormatException ignored) {
+                // falls back to the kind's own
+            }
+        }
+        return timeout(kind);
+    }
+
     /** What goes to Nightscout: a note the reviews can find. */
     static String note(String message) {
         return message + " #nudge";

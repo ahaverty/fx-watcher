@@ -501,11 +501,14 @@ public class CamapsReader extends AccessibilityService {
         SharedPreferences p = Store.p(this);
         BoostTracker t = BoostTracker.load(p.getString(Store.BOOST_TRACKER, ""));
         String before = t.save();
+        long now = System.currentTimeMillis();
+        boolean easeBefore = t.on(BoostTracker.EASE, now);
         List<BoostTracker.Post> posts = event.apply(t);
         String after = t.save();
         if (!after.equals(before)) {
             p.edit().putString(Store.BOOST_TRACKER, after).apply();
             Nudges.forwardInsulin(this);
+            if (!easeBefore && t.on(BoostTracker.EASE, now)) Nudges.easeOffStarted(this);
         }
         for (BoostTracker.Post x : posts) {
             try {

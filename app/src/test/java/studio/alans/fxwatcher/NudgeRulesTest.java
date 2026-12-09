@@ -325,4 +325,36 @@ public class NudgeRulesTest {
             assertFalse(s, s.contains("—") || s.contains("–"));
         }
     }
+    // ── How long a nudge stays in the shade ──
+
+    @Test
+    public void timeout_walkingAndBoostHalfAnHour_bedtimeAndLateHomeTwoHours() {
+        assertEquals(30 * MIN, NudgeRules.timeout(NudgeRules.WALKING));
+        assertEquals(30 * MIN, NudgeRules.timeout(NudgeRules.BOOST));
+        assertEquals(120 * MIN, NudgeRules.timeout(NudgeRules.BEDTIME));
+        assertEquals(120 * MIN, NudgeRules.timeout(NudgeRules.LATE_HOME));
+    }
+
+    @Test
+    public void timeout_duplicateBolusNeverGoesOnItsOwn() {
+        assertEquals(0, NudgeRules.timeout(NudgeRules.DUPLICATE));
+        assertEquals(0, NudgeRules.timeout("anything else"));
+    }
+
+    @Test
+    public void haTimeout_usesTimeoutSFromHomeAssistant() {
+        assertEquals(15 * MIN, NudgeRules.haTimeout(NudgeRules.WALKING, 900));
+        assertEquals(15 * MIN, NudgeRules.haTimeout(NudgeRules.WALKING, "900"));
+        assertEquals(45 * MIN, NudgeRules.haTimeout(NudgeRules.LATE_HOME, 2700L));
+    }
+
+    @Test
+    public void haTimeout_missingOrSillyTimeoutSKeepsTheKindsOwn() {
+        assertEquals(30 * MIN, NudgeRules.haTimeout(NudgeRules.WALKING, null));
+        assertEquals(30 * MIN, NudgeRules.haTimeout(NudgeRules.WALKING, "null"));
+        assertEquals(30 * MIN, NudgeRules.haTimeout(NudgeRules.WALKING, "soon"));
+        assertEquals(30 * MIN, NudgeRules.haTimeout(NudgeRules.WALKING, 0));
+        assertEquals(120 * MIN, NudgeRules.haTimeout(NudgeRules.LATE_HOME, 30));
+        assertEquals(120 * MIN, NudgeRules.haTimeout(NudgeRules.LATE_HOME, 13 * 3600));
+    }
 }

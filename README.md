@@ -216,6 +216,11 @@ In the night hours (Settings > Night and battery) the duplicate and Boost nudges
 bedtime one is meant for that time and does. Home Assistant can add its own nudges, shown and
 logged the same way: see [docs/home-assistant.md](docs/home-assistant.md#8-nudges-from-home-assistant).
 
+Nudges clear themselves from the notification shade so an old one can't confuse you later: the
+walking and Boost ones after 30 min, the bedtime and late home ones after 2 h. A new nudge of the
+same kind replaces the one before it, and switching Ease-off on clears the walking, late home and
+bedtime ones. The duplicate bolus nudge stays until you swipe it.
+
 **Duplicate bolus guard** (on by default, needs the screen reader; switch in Settings > Nudges).
 CamAPS can take a few minutes to show a bolus in its graph and history, so the same meal can go in
 twice (6 Dec 2026: 46 g at 15:56 and again at 15:58). When the bolus calculator, or Add meal's final

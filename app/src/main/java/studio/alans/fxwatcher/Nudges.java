@@ -64,7 +64,7 @@ final class Nudges {
             if (first != null) {
                 b.alerted = true;
                 send(c, NudgeRules.duplicateMessage(first, b, Store.hm(first.at), Store.hm(b.at)),
-                        NOTIF_DUPLICATE, false, System.currentTimeMillis());
+                        NOTIF_DUPLICATE, false, System.currentTimeMillis(), NudgeRules.timeout(NudgeRules.DUPLICATE));
             }
         }
         p.edit().putString(Store.NUDGE_BOLUSES, log.save()).apply();
@@ -113,7 +113,7 @@ final class Nudges {
         NudgeRules.Iob i = iob(p, boluses(p), now);
         if (!NudgeRules.bedtimeWanted(i.units, mmol, trend, easeOn)) return;
         p.edit().putString(Store.NUDGE_BED_NIGHT, night).apply();
-        send(c, NudgeRules.bedtimeMessage(i, shown), NOTIF_BEDTIME, true, now);
+        send(c, NudgeRules.bedtimeMessage(i, shown), NOTIF_BEDTIME, true, now, NudgeRules.timeout(NudgeRules.BEDTIME));
     }
 
     /**
@@ -150,11 +150,14 @@ final class Nudges {
         if (!found) return;
         p.edit().putString(Store.NUDGE_MEALS, meals.save()).apply();
         if (alcohol) Store.log(c, "Boost nudge: alcohol note in the last 6 h, not sending");
-        else send(c, NudgeRules.BOOST_MESSAGE, NOTIF_BOOST, false, now);
+        else send(c, NudgeRules.BOOST_MESSAGE, NOTIF_BOOST, false, now, NudgeRules.timeout(NudgeRules.BOOST));
     }
 
-    /** Home Assistant decided on a nudge. The phone knows Ease-off best, so it has the last word. */
-    static synchronized void fromHa(Context c, String kind) {
+    /**
+     * Home Assistant decided on a nudge. The phone knows Ease-off best, so it has the last word.
+     * timeoutS: the optional timeout_s extra, how long it stays in the shade (else the kind's own).
+     */
+    static synchronized void fromHa(Context c, String kind, Object timeoutS) {
         String msg = NudgeRules.haMessage(kind);
         if (msg == null) {
             Store.log(c, "Ignored a nudge from Home Assistant of unknown kind");
@@ -166,21 +169,36 @@ final class Nudges {
             return;
         }
         boolean late = NudgeRules.LATE_HOME.equals(kind);
-        send(c, msg, late ? NOTIF_LATE : NOTIF_WALKING, late, now);
+        send(c, msg, late ? NOTIF_LATE : NOTIF_WALKING, late, now, NudgeRules.haTimeout(kind, timeoutS));
+    }
+
+    /**
+     * Ease-off was just switched on: the nudges that asked for it (walking, late home, bedtime) have
+     * done their job, so they go from the shade.
+     */
+    static void easeOffStarted(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        nm.cancel(NOTIF_WALKING);
+        nm.cancel(NOTIF_LATE);
+        nm.cancel(NOTIF_BEDTIME);
     }
 
     /** Shows what a nudge looks like. Not logged to Nightscout. */
     static void test(Context c) {
         show(c, "This is what a nudge looks like. Nothing was sent to Nightscout.", NOTIF_TEST, false,
-                System.currentTimeMillis());
+                System.currentTimeMillis(), 0);
     }
 
     // ── Where a nudge goes ───────────────────────────────────────────────────────
 
-    /** duringNight: meant for night-time, so it still makes a sound in the night hours. */
-    private static void send(Context c, String msg, int id, boolean duringNight, long now) {
-        Store.logCam(c, "Nudge: " + msg);
-        show(c, msg, id, duringNight, now);
+    /**
+     * duringNight: meant for night-time, so it still makes a sound in the night hours. timeoutMs: how
+     * long it stays in the shade, 0 = until swiped. Each kind has its own id, so a new one replaces
+     * the one before it.
+     */
+    private static void send(Context c, String msg, int id, boolean duringNight, long now, long timeoutMs) {
+        Store.logCam(c, "Nudge: " + msg + (timeoutMs > 0 ? " (goes after " + timeoutMs / 60_000L + " min)" : ""));
+        show(c, msg, id, duringNight, now, timeoutMs);
         if (!Nightscout.configured(c)) return;
         try {
             JSONObject t = Nightscout.treatment("Note", now, "fx-watcher-nudge");
@@ -205,13 +223,13 @@ final class Nudges {
         nm.createNotificationChannel(q);
     }
 
-    private static void show(Context c, String msg, int id, boolean duringNight, long now) {
+    private static void show(Context c, String msg, int id, boolean duringNight, long now, long timeoutMs) {
         channels(c);
         String ch = duringNight ? CH_NIGHT : Phone.night(c, now) ? CH_QUIET : CH_NUDGE;
         PendingIntent open = PendingIntent.getBroadcast(c, REQ_OPEN,
                 new Intent(c, ActionReceiver.class).setAction(ActionReceiver.NUDGE_OPEN),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(c, ch)
+        Notification.Builder nb = new Notification.Builder(c, ch)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("Nudge")
                 .setContentText(msg)
@@ -223,9 +241,9 @@ final class Nudges {
                 .setAutoCancel(true)
                 .setContentIntent(open)
                 .addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat),
-                        "Open CamAPS", open).build())
-                .build();
-        c.getSystemService(NotificationManager.class).notify(id, n);
+                        "Open CamAPS", open).build());
+        if (timeoutMs > 0) nb.setTimeoutAfter(timeoutMs);
+        c.getSystemService(NotificationManager.class).notify(id, nb.build());
     }
 
     /** What Home Assistant needs for its nudges: sent with each change and every 9 min. */
