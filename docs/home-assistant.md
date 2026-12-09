@@ -289,6 +289,26 @@ default), e.g. `intent_extras: "kind:walking,timeout_s:1200:int,key:<webhook id>
 the same kind replaces the old one, and switching Ease-off on in CamAPS clears it. To decide when to send them, Home Assistant gets
 `insulin_state` messages (below).
 
+## 9. A glance status from your own server
+
+If a server of yours works out a low forecast (for example a co-pilot that sends "Low coming" notes), it can
+make the widget and the watch say the same thing, silently:
+
+```yaml
+- action: notify.mobile_app_<your_phone>
+  data:
+    message: command_broadcast_intent
+    data:
+      intent_package_name: studio.alans.fxwatcher
+      intent_action: studio.alans.fxwatcher.HA_GLANCE
+      intent_extras: "level:act,label:Low in ~20 min,at:<epoch ms>:long,key:<webhook id>"
+```
+
+`level` is `act` or `urgent` to show it (anything else, e.g. `ok`, ends it). It counts for 7 minutes after
+`at`, so send it again every 5 minutes while it lasts. No comma or colon in `label`. FX Watcher's own glance
+uses the same rules (`GlanceStatus.java`), so this only matters when the server sees a reading the phone
+has not.
+
 ---
 
 ## Message reference

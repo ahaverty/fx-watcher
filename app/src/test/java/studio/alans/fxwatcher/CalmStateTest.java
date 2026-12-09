@@ -53,7 +53,7 @@ public class CalmStateTest {
         assertEquals(CalmState.STEADY, r.state);
         assertEquals("", r.text);
         assertEquals("Steady", r.word);
-        assertEquals(CalmState.TEAL, r.color);
+        assertEquals(CalmState.GREEN, r.color);
     }
 
     // ---- handled ----
@@ -66,7 +66,7 @@ public class CalmStateTest {
         in.boluses.add(bolus(50, Double.NaN));                          // a correction, no carbs
         CalmState.Result r = CalmState.compute(in);
         assertEquals(CalmState.HANDLED, r.state);
-        assertEquals(CalmState.AMBER, r.color);
+        assertEquals(CalmState.ORANGE, r.color);
         // 11.0 down to 10.0 at 0.05/min is 20 min: 21:30, rounded to a quarter hour = 21:30
         assertEquals("Handled: Boost and correction working, back in range by about 21:30", r.text);
         assertFalse("never the glucose number", r.text.contains("11"));
@@ -142,7 +142,7 @@ public class CalmStateTest {
         assertEquals(CalmState.NUDGE_LOOP, r.nudge);
         assertTrue(r.showOpenCamaps);
         assertFalse(r.showYesDone);
-        assertEquals(CalmState.CORAL, r.color);
+        assertEquals(CalmState.ORANGE, r.color);
     }
 
     @Test
@@ -219,7 +219,7 @@ public class CalmStateTest {
         in.autoOffSince = NOW - 40 * MIN;
         CalmState.Result r = CalmState.compute(in);
         assertEquals(CalmState.LOW_SOON, r.state);
-        assertEquals(CalmState.PURPLE, r.color);
+        assertEquals(CalmState.RED, r.color);
         assertTrue(r.text, r.text.contains("take 10 g"));
     }
 
@@ -230,13 +230,13 @@ public class CalmStateTest {
     }
 
     @Test
-    public void treatingBeatsEverythingAndKeepsTheSamePurple() {
+    public void treatingBeatsEverythingAndKeepsTheSameRed() {
         CalmState.Input in = input(series(3.3, 0.02, 20));
         in.treating = true;
         in.lowSoon = true;
         CalmState.Result r = CalmState.compute(in);
         assertEquals(CalmState.TREATING, r.state);
-        assertEquals(CalmState.PURPLE, r.color);
+        assertEquals(CalmState.RED, r.color);
     }
 
     // ---- stale, notification key, json ----
@@ -269,7 +269,7 @@ public class CalmStateTest {
         String j = CalmState.json(r, in.glucose, "flat", in.glucoseAt, NOW + 3 * MIN, NOW);
         assertTrue(j, j.contains("\"state\":\"steady\""));
         assertTrue(j, j.contains("\"word\":\"Steady\""));
-        assertTrue(j, j.contains("\"colour\":\"#1FA89A\""));
+        assertTrue(j, j.contains("\"colour\":\"#1fa47f\""));
         assertTrue(j, j.contains("\"glucose\":6.2"));
         assertTrue(j, j.contains("\"trend\":\"flat\""));
         assertTrue(j, j.contains("\"age_min\":3"));
@@ -395,6 +395,63 @@ public class CalmStateTest {
         CalmState.Input meal = input(series(5.5, 0.08, 40));
         assertTrue(meal.glucose >= 8.0);
         assertEquals(CalmState.CHECK, CalmState.compute(meal).state);
+    }
+
+    // ---- one logic with the notes (9 Dec 2026) ----
+
+    @Test
+    public void tonightSixFallingHalfAReadingWithInsulinIsNeverSteady() {
+        CalmState.Input in = input(series(7.5, -0.1, 15));              // 7.5, 7.0, 6.5, 6.0
+        in.iob = 3.0;
+        CalmState.Result r = CalmState.compute(in);
+        assertEquals(CalmState.LOW_SOON, r.state);
+        assertEquals("Low in ~20 min", r.word);
+        assertEquals(CalmState.RED, r.color);
+        String j = CalmState.json(r, in.glucose, CalmState.trend(r), in.glucoseAt, NOW, NOW);
+        assertTrue(j, j.contains("\"label\":\"Low in ~20 min\"") && j.contains("\"level\":\"act\"") && j.contains("\"trend\":\"falling\""));
+    }
+
+    @Test
+    public void fallingWithInsulinActiveIsNotSteadyEvenAnHourOut() {
+        CalmState.Input in = input(series(7.4, -0.06, 15));             // 7.4 down to 6.5
+        in.iob = 3.0;
+        CalmState.Result r = CalmState.compute(in);
+        assertEquals("silent: no note", CalmState.STEADY, r.state);
+        assertEquals("Falling, may go low", r.word);
+        in.iob = 0.2;
+        assertEquals("Easing down", CalmState.compute(in).word);
+    }
+
+    @Test
+    public void theCoPilotsLowNoteShowsWhileFreshEvenIfThePhoneSeesItFlat() {
+        CalmState.Input in = input(series(6.2, 0.0, 30));
+        in.serverLevel = "act";
+        in.serverLabel = "Low in ~15 min";
+        in.serverAt = NOW - 2 * MIN;
+        CalmState.Result r = CalmState.compute(in);
+        assertEquals(CalmState.LOW_SOON, r.state);
+        assertEquals("Low in ~15 min", r.word);
+        in.serverAt = NOW - 8 * MIN;                                      // stale: the phone's own glance again
+        assertEquals("Steady", CalmState.compute(in).word);
+        in.serverAt = NOW - 2 * MIN;
+        in.serverLevel = "ok";
+        assertEquals("Steady", CalmState.compute(in).word);
+    }
+
+    @Test
+    public void aHighIsNotSteady() {
+        CalmState.Result r = CalmState.compute(input(series(12.0, 0.0, 30)));
+        assertEquals(CalmState.STEADY, r.state);
+        assertEquals("High", r.word);
+        assertEquals("#e47426", r.color);
+    }
+
+    @Test
+    public void aFastFallFromHighDoesNotSayTakeCarbs() {
+        CalmState.Result r = CalmState.compute(input(series(14.5, -0.35, 15)));
+        assertEquals(CalmState.LOW_SOON, r.state);
+        assertEquals("Falling fast", r.word);
+        assertFalse(r.text, r.text.contains("10 g"));
     }
 
     @Test

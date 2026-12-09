@@ -25,11 +25,16 @@ arrive as notifications (the Low coming buzz, Treating, CamAPS alerts) through G
 
 | State | Ring | Word |
 |---|---|---|
-| steady | teal `#1FA89A` | steady |
-| handled | amber `#F2A33A` | handled |
-| check | coral `#F26B5B` | check |
-| low_soon, treating | purple `#8A63D2` | low soon, treating |
+| steady | the glance colour: in range green `#1FA47F`, low side amber `#C29000`, high orange `#E47426`, very high purple `#A378F0` | the glance word: steady, easing down, low side, falling, may go low, high |
+| handled | orange `#E47426` (or the glance colour) | handled |
+| check | orange `#E47426` | check |
+| low_soon, treating | red `#E8506E` | low in ~20 min, falling fast, low, treating |
 | no reading for 15 min, or the phone is out of reach | grey | no data |
+
+Since FX Watcher 3.17.0 / Calm face and Calm number 1.2.0 (9 Dec 2026) the word and colour come from one shared
+glance status (`GlanceStatus.java`, a port of the glucose co-pilot's `glance.py`, with shared test vectors): it never
+says steady while a low is forecast within 30 min, and the colours are the glucose band palette Meal Log and the
+walks page use. The Calm number shows the phone's `label` in its `label_colour` while it is under 7 min old.
 
 ## Build and sideload (needs your OK to install the SDK)
 

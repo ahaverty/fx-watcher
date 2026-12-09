@@ -32,7 +32,7 @@ public class GarminPushTest {
         Map<String, Object> m = CalmState.message(r, 12.04, "flat", NOW - 120_000L, NOW);
         assertEquals("handled", m.get("state"));
         assertEquals("Handled", m.get("word"));
-        assertEquals(CalmState.AMBER, m.get("colour"));
+        assertEquals(CalmState.ORANGE, m.get("colour"));
         assertEquals(12.0, (Double) m.get("glucose"), 1e-9);
         assertEquals("flat", m.get("trend"));
         assertEquals(2, m.get("age_min"));

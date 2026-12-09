@@ -42,9 +42,13 @@ class NumberText {
 class NumberSeries {
 
     static const LOW = 3.9;
-    static const PURPLE = 0x9B7BE0;
-    static const TEAL = 0x1FA89A;
-    static const AMBER = 0xF2A33A;
+    // The glucose band palette, dark (9 Dec 2026, the same as the phone, Meal Log and walks): low red, low side
+    // amber, in range green, high orange, very high purple. PURPLE keeps its name for the low marks: it is red now.
+    static const PURPLE = 0xE8506E;
+    static const LOWSIDE = 0xC29000;
+    static const TEAL = 0x1FA47F;
+    static const AMBER = 0xE47426;
+    static const VERYHIGH = 0xA378F0;
     static const BAND = 0x0F3A36;
 
     static function stored() {
@@ -95,12 +99,33 @@ class NumberSeries {
 
     static function colour(v) {
         if (v < LOW) { return PURPLE; }
+        if (v < 5.0) { return LOWSIDE; }
+        if (v > 13.9) { return VERYHIGH; }
         if (v > 10.0) { return AMBER; }
         return TEAL;
     }
 
+    // The phone's shared glance line (FX Watcher 3.17+, the same rules as the co-pilot's notes) while it is
+    // fresh: [label, colour], else null (an older phone, or more than 7 min old).
+    static function phoneLine(ageMin) {
+        var s = Application.Storage.getValue("state") as Dictionary?;
+        if (s == null || ageMin > 7) { return null; }
+        var l = s["label"];
+        var c = s["label_colour"];
+        if (l == null || c == null || !(l instanceof Lang.String) || !(c instanceof Lang.String) || c.length() != 7) {
+            return null;
+        }
+        var n = c.substring(1, 7).toNumberWithBase(16);
+        if (n == null) { return null; }
+        return [l, n];
+    }
+
     // The one sentence, its colour, and a shorter form for the glance: [text, colour, short].
     static function message(g, trend, ageMin) {
+        var p = phoneLine(ageMin);
+        if (p != null) {
+            return [p[0], p[1], p[0]];
+        }
         if (g < LOW) {
             return ["Low now", PURPLE, "Low now"];
         }
@@ -366,7 +391,7 @@ class WidgetNumberView extends WatchUi.View {
     // low, in range, high, centred.
     function legend(dc, w, y) {
         var labels = ["low", "in range", "high"];
-        var colours = [NumberSeries.PURPLE, NumberSeries.TEAL, NumberSeries.AMBER];
+        var colours = [NumberSeries.PURPLE, NumberSeries.TEAL, NumberSeries.AMBER];   // red, green, orange
         var total = 0;
         var widths = [];
         for (var i = 0; i < 3; i++) {

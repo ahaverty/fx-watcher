@@ -144,6 +144,7 @@
                 <action android:name="studio.alans.fxwatcher.HA_SNOOZE" />
                 <action android:name="studio.alans.fxwatcher.HA_NUDGE" />
                 <action android:name="studio.alans.fxwatcher.HA_TREAT" />
+                <action android:name="studio.alans.fxwatcher.HA_GLANCE" />
             </intent-filter>
         </receiver>
 

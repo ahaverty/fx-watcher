@@ -25,16 +25,22 @@ import android.os.Bundle;
  * intent_extras "kind:walking,key:<webhook id>" (or kind:late_home). Shown and logged by Nudges.
  * Optional "timeout_s:<seconds>:int": how long it stays in the shade (1 min to 12 h; default 30 min
  * for walking, 2 h for late_home).
+ *
+ * The glucose co-pilot's glance status (9 Dec 2026), same key: intent_action studio.alans.fxwatcher.HA_GLANCE,
+ * intent_extras "level:act,label:Low in ~20 min,at:<epoch ms>:long,key:<webhook id>". Silent: it only makes the
+ * widget and the watch say what the co-pilot's low note says, for 7 min (CalmState.SERVER_FRESH).
  */
 public class HaReceiver extends BroadcastReceiver {
 
     static final String HA_SNOOZE = "studio.alans.fxwatcher.HA_SNOOZE";
     static final String HA_NUDGE = "studio.alans.fxwatcher.HA_NUDGE";
     static final String HA_TREAT = "studio.alans.fxwatcher.HA_TREAT";
+    static final String HA_GLANCE = "studio.alans.fxwatcher.HA_GLANCE";
 
     @Override
     public void onReceive(Context c, Intent i) {
-        if (!HA_SNOOZE.equals(i.getAction()) && !HA_NUDGE.equals(i.getAction()) && !HA_TREAT.equals(i.getAction())) return;
+        if (!HA_SNOOZE.equals(i.getAction()) && !HA_NUDGE.equals(i.getAction()) && !HA_TREAT.equals(i.getAction())
+                && !HA_GLANCE.equals(i.getAction())) return;
         Bundle x = i.getExtras();
         if (x == null) return;
         String key = String.valueOf(x.get("key"));
@@ -47,6 +53,19 @@ public class HaReceiver extends BroadcastReceiver {
             // Armed by Alan from Home Assistant (a button or voice command). "action:end" ends it.
             if ("end".equals(String.valueOf(x.get("action")))) Treating.end(c, "ended from Home Assistant");
             else Treating.start(c, "Home Assistant");
+            return;
+        }
+        if (HA_GLANCE.equals(i.getAction())) {
+            String level = String.valueOf(x.get("level")), label = String.valueOf(x.get("label")).replace("|", " ");
+            long at;
+            try {
+                at = Long.parseLong(String.valueOf(x.get("at")).trim());
+            } catch (NumberFormatException e) {
+                at = System.currentTimeMillis();
+            }
+            Store.p(c).edit().putString(Store.SERVER_GLANCE, level + "|" + ("null".equals(label) ? "" : label) + "|" + at).apply();
+            Store.logCam(c, "Co-pilot glance: " + level + " " + label);
+            Calm.refresh(c);
             return;
         }
         if (HA_NUDGE.equals(i.getAction())) {

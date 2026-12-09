@@ -75,11 +75,12 @@ class CalmView extends WatchUi.WatchFace {
             }
         }
         if (state != null) {
-            if (state.equals("handled")) { return 0xF2A33A; }
-            if (state.equals("check")) { return 0xF26B5B; }
-            if (state.equals("low_soon") || state.equals("treating")) { return 0x8A63D2; }
+            // the glucose band palette, dark (9 Dec 2026): high orange, low red, in range green
+            if (state.equals("handled")) { return 0xE47426; }
+            if (state.equals("check")) { return 0xE47426; }
+            if (state.equals("low_soon") || state.equals("treating")) { return 0xE8506E; }
         }
-        return 0x1FA89A;
+        return 0x1FA47F;
     }
 
     function onUpdate(dc) {

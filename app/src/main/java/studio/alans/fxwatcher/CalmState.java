@@ -13,6 +13,10 @@ import java.util.Locale;
  *   check     one of three nudges: "Did you bolus?", "Check the site?", "CamAPS isn't looping"
  *   low_soon  a low is coming (or is here): take fast carbs
  *   treating  Treating mode is on
+ *
+ * The word and colour come from the shared glance status (GlanceStatus, the same rules as the glucose co-pilot's
+ * notes): never "Steady" while a low is forecast within 30 min, and the glucose band palette (dark variant, the
+ * widget and watch are dark) instead of the old teal/amber/coral/purple (9 Dec 2026).
  */
 final class CalmState {
 
@@ -20,8 +24,10 @@ final class CalmState {
 
     static final String STEADY = "steady", HANDLED = "handled", CHECK = "check", LOW_SOON = "low_soon", TREATING = "treating";
 
-    // colours: steady teal, handled amber, check coral, low_soon and treating purple, no data grey
-    static final String TEAL = "#1FA89A", AMBER = "#F2A33A", CORAL = "#F26B5B", PURPLE = "#8A63D2", GREY = "#9AA0A6";
+    // colours: the glucose band palette, dark (GlanceStatus): in range green, high orange (also check), low red, no data grey
+    static final String GREEN = "#1fa47f", ORANGE = "#e47426", RED = "#e8506e", GREY = "#9AA0A6";
+    /** The co-pilot's glance (via Home Assistant) counts this long after it was worked out. */
+    static final long SERVER_FRESH = 7 * 60_000L;
 
     static final long MIN = 60_000L;
     static final double RANGE_HIGH = 10.0;        // above this is "above range"
@@ -49,17 +55,22 @@ final class CalmState {
         double hypoGrams, hypoMmol;    // its grams, and the glucose when it was logged (<= 0 unknown)
         long autoOffSince;             // CamAPS auto mode not On since then; 0 when on
         long bolusYesUntil;            // "Yes done" tapped: no "Did you bolus?" until then
+        double iob = Double.NaN;       // insulin on board in units, NaN when unknown
+        String serverLevel = "";       // the co-pilot's glance level and label (HA_GLANCE), when it was worked out
+        String serverLabel = "";
+        long serverAt;
     }
 
     static final class Result {
         String state = STEADY;
         String word = "Steady";
         String text = "";              // empty when steady
-        String color = TEAL;
+        String color = GREEN;
         String nudge = "";             // NUDGE_* when state is check
         boolean stale;                 // no reading for 15 min
         boolean showYesDone, showOpenCamaps;
         long handledEta;               // when range is expected (0 = unknown), for the text
+        GlanceStatus.Result glance = new GlanceStatus.Result();
 
         /** What changes the notification: not the ETA, so the watch is not re-alerted for it. */
         String key() {
@@ -69,11 +80,11 @@ final class CalmState {
 
     static String colorOf(String state) {
         switch (state) {
-            case HANDLED: return AMBER;
-            case CHECK: return CORAL;
+            case HANDLED:
+            case CHECK: return ORANGE;
             case LOW_SOON:
-            case TREATING: return PURPLE;
-            default: return TEAL;
+            case TREATING: return RED;
+            default: return GREEN;
         }
     }
 
@@ -181,18 +192,28 @@ final class CalmState {
     static Result compute(Input in) {
         Result r = new Result();
         r.stale = in.glucose < 0 || in.now - in.glucoseAt > STALE_AFTER;
+        GlanceStatus.Result g = r.glance = GlanceStatus.compute(in.readings, in.now, in.iob);
         if (in.treating) return set(r, TREATING, "Treating, alarm still buzzes");
         boolean low = !r.stale && in.glucose < LOW;
-        if (low) return set(r, LOW_SOON, "Low: take 10 g of fast carbs");
+        if (low) {
+            set(r, LOW_SOON, "Low: take 10 g of fast carbs");
+            r.word = in.glucose < GlanceStatus.SIGNIFICANT ? "Significant low" : "Low";
+            return r;
+        }
         if (treatedRecently(in, r.stale)) {
             return set(r, HANDLED, String.format(java.util.Locale.US, "Treated %d g, waiting for it to work", Math.round(in.hypoGrams)));
         }
-        if (in.lowSoon) return set(r, LOW_SOON, "Low coming: take 10 g");
-        // Near a low and falling by the glance's own definition: never "Steady", whatever the buzz rule decided
-        // (24 Nov 2026: 3.9 and "falling" on the watch glance, "Steady" on the face).
-        if (!r.stale && in.glucose < LowWarning.FLOOR_BELOW) {
-            double fall = slope(in.readings, in.now);
-            if (!Double.isNaN(fall) && fall <= -NudgeRules.TREND_DELTA / 15.0 + 1e-9) return set(r, LOW_SOON, "Falling near low: take 10 g");
+        // One logic with the notes (9 Dec 2026, "steady despite me getting notified about lows coming in 20 mins"):
+        // the early low buzz, the shared glance saying act (low within 30 min, falling fast, near-low floor), or the
+        // co-pilot's own glance from Home Assistant while it is fresh. The word says what the glance says.
+        boolean server = !r.stale && in.serverAt > 0 && in.now - in.serverAt <= SERVER_FRESH && in.now >= in.serverAt - MIN
+                && (GlanceStatus.ACT.equals(in.serverLevel) || GlanceStatus.URGENT.equals(in.serverLevel));
+        if (in.lowSoon || (!r.stale && g.loud()) || server) {
+            boolean fastFromHigh = g.loud() && "Falling fast".equals(g.label) && in.glucose >= GlanceStatus.SOON_BELOW;
+            set(r, LOW_SOON, fastFromHigh ? "Falling fast, check again in 10 min" : "Low coming: take 10 g");
+            if (!r.stale && g.loud()) r.word = g.label;
+            else if (server && !in.serverLabel.isEmpty()) r.word = in.serverLabel;
+            return r;
         }
         if (loopOff(in)) {
             r.nudge = NUDGE_LOOP;
@@ -221,11 +242,19 @@ final class CalmState {
                 r.handledEta = eta(in.glucose, s, in.now);
                 String text = "Handled: " + join(working) + " working";
                 if (r.handledEta > 0) text += ", back in range by about " + Store.hm(r.handledEta);
-                return set(r, HANDLED, text);
+                set(r, HANDLED, text);
+                if (!GlanceStatus.NONE.equals(g.key)) r.color = g.colourDark();
+                return r;
             }
         }
         r.text = "";
         if (r.stale) r.word = "No data";
+        else {
+            // Steady only when the glance says so: otherwise its word ("Low side", "Falling, may go low", "High")
+            // and its colour, still silent.
+            r.word = g.label;
+            r.color = g.colourDark();
+        }
         return r;
     }
 
@@ -256,10 +285,24 @@ final class CalmState {
     /** The JSON the watch and widget read. The glucose number is only for the deliberate glance. */
     static String json(Result r, double glucose, String trend, long glucoseAt, long now, long updated) {
         long ageMin = glucose < 0 ? -1 : Math.max(0, (now - glucoseAt) / MIN);
+        GlanceStatus.Result g = r.glance;
         return String.format(Locale.US,
-                "{\"state\":\"%s\",\"word\":\"%s\",\"colour\":\"%s\",\"text\":\"%s\",\"glucose\":%s,\"trend\":\"%s\",\"age_min\":%d,\"updated\":%d}",
+                "{\"state\":\"%s\",\"word\":\"%s\",\"colour\":\"%s\",\"text\":\"%s\",\"glucose\":%s,\"trend\":\"%s\",\"age_min\":%d,\"updated\":%d,"
+                        + "\"level\":\"%s\",\"key\":\"%s\",\"label\":\"%s\",\"label_colour\":\"%s\",\"low_in\":%d,\"slope5\":%s}",
                 r.state, r.stale ? "No data" : r.word, r.stale ? GREY : r.color, esc(r.text),
-                glucose < 0 ? "null" : String.format(Locale.US, "%.1f", glucose), trend, ageMin, updated / 1000);
+                glucose < 0 ? "null" : String.format(Locale.US, "%.1f", glucose), trend, ageMin, updated / 1000,
+                r.stale ? GlanceStatus.NONE : g.level, r.stale ? GlanceStatus.NONE : g.key, esc(r.stale ? "No data" : glanceLabel(r)),
+                r.stale ? GREY : glanceColour(r), r.stale ? -1 : g.lowInMin,
+                Double.isNaN(g.slope) ? "null" : String.format(Locale.US, "%.2f", g.slope * 5));
+    }
+
+    /** The one line the Calm number shows: the glance's label, or the state's word when the state says more (a low note). */
+    static String glanceLabel(Result r) {
+        return LOW_SOON.equals(r.state) || TREATING.equals(r.state) ? r.word : r.glance.label;
+    }
+
+    static String glanceColour(Result r) {
+        return LOW_SOON.equals(r.state) || TREATING.equals(r.state) ? RED : r.glance.colourDark();
     }
 
     /** Slots in the history: 6 hours at 5 minutes. */
@@ -268,7 +311,7 @@ final class CalmState {
     /**
      * What the watch's chart reads (GET /history.json): "end" the newest reading's time in seconds, "h" the last
      * 6 hours in 5 minute slots oldest first as tenths of mmol/L (-1 where there was no reading), "slope" mmol/L
-     * per minute times 1000 from the same 20 min fit as the trend word (0 when unknown), and "lowin" the minutes
+     * per minute times 1000 from the same 15 min fit as the glance word (0 when unknown), and "lowin" the minutes
      * until 3.9 if it keeps going at that rate (-1 when not falling, already low, or more than 10 hours off).
      */
     static String historyJson(List<double[]> readings, long now) {
@@ -290,13 +333,11 @@ final class CalmState {
             if (i > 0) sb.append(',');
             sb.append(v);
         }
-        double s = slope(readings, now);
+        // The same 15 min fit and minutes to 3.9 as the glance word (GlanceStatus), so the chart and the word agree.
+        GlanceStatus.Result g = GlanceStatus.compute(readings, now, Double.NaN);
+        double s = g.slope;
         long slopeMilli = Double.isNaN(s) ? 0 : Math.round(s * 1000);
-        int lowIn = -1;
-        if (!Double.isNaN(s) && s <= -0.005 && newest[1] > LOW) {
-            long m = Math.round((newest[1] - LOW) / -s);
-            if (m <= 600) lowIn = (int) m;
-        }
+        int lowIn = g.lowInMin >= 0 && g.lowInMin <= 600 && newest[1] > LOW ? g.lowInMin : -1;
         return sb.append("],\"slope\":").append(slopeMilli).append(",\"lowin\":").append(lowIn).append('}').toString();
     }
 
@@ -311,11 +352,21 @@ final class CalmState {
         m.put("trend", trend);
         m.put("age_min", glucose < 0 ? -1 : (int) Math.max(0, (now - glucoseAt) / MIN));
         m.put("updated", now / 1000);
+        m.put("level", r.stale ? GlanceStatus.NONE : r.glance.level);
+        m.put("key", r.stale ? GlanceStatus.NONE : r.glance.key);
+        m.put("label", r.stale ? "No data" : glanceLabel(r));
+        m.put("label_colour", r.stale ? GREY : glanceColour(r));
+        m.put("low_in", r.stale ? -1 : r.glance.lowInMin);
         return m;
     }
 
     private static String esc(String s) {
         return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    /** "rising", "flat" or "falling" for the glance: the shared glance's trend (15 min fit). */
+    static String trend(Result r) {
+        return r.glance.trend;
     }
 
     /** "rising", "flat" or "falling" for the glance, from the slope. */

@@ -64,6 +64,15 @@ final class Calm {
         in.hypoAt = p.getLong(Store.HYPO_AT, 0);
         in.hypoGrams = p.getFloat(Store.HYPO_G, 0);
         in.hypoMmol = p.getFloat(Store.HYPO_MMOL, -1f);
+        in.iob = LowWarnings.iob(p, now);
+        String[] sg = p.getString(Store.SERVER_GLANCE, "").split("\|", -1);
+        if (sg.length == 3) {
+            try {
+                in.serverLevel = sg[0];
+                in.serverLabel = sg[1];
+                in.serverAt = Long.parseLong(sg[2]);
+            } catch (NumberFormatException ignored) { }
+        }
         return in;
     }
 
@@ -72,15 +81,15 @@ final class Calm {
         long now = System.currentTimeMillis();
         CalmState.Input in = input(c, now);
         CalmState.Result r = CalmState.compute(in);
-        double slope = CalmState.slope(in.readings, now);
-        String json = CalmState.json(r, in.glucose, CalmState.trend(slope), in.glucoseAt, now, now);
+        String json = CalmState.json(r, in.glucose, CalmState.trend(r), in.glucoseAt, now, now);
         String key = r.key();
         boolean changed = !key.equals(p.getString(Store.CALM_KEY, ""));
         p.edit().putString(Store.CALM_JSON, json).putString(Store.CALM_KEY, key).apply();
-        if (changed) Store.logCam(c, "Calm state: " + r.state + (r.nudge.isEmpty() ? "" : " (" + r.nudge + ")"));
+        if (changed) Store.logCam(c, "Calm state: " + r.state + (r.nudge.isEmpty() ? "" : " (" + r.nudge + ")")
+                + ", glance " + GlanceStatus.describe(r.glance));
         CalmWidget.update(c, r);
         CalmCarbWidget.update(c, r);
-        GarminPush.push(c, CalmState.message(r, in.glucose, CalmState.trend(slope), in.glucoseAt, now));
+        GarminPush.push(c, CalmState.message(r, in.glucose, CalmState.trend(r), in.glucoseAt, now));
         if (!enabled(p)) {
             cancel(c);
             return;
@@ -178,6 +187,6 @@ final class Calm {
         long now = System.currentTimeMillis();
         CalmState.Input in = input(c, now);
         CalmState.Result r = CalmState.compute(in);
-        return CalmState.json(r, in.glucose, CalmState.trend(CalmState.slope(in.readings, now)), in.glucoseAt, now, now);
+        return CalmState.json(r, in.glucose, CalmState.trend(r), in.glucoseAt, now, now);
     }
 }
