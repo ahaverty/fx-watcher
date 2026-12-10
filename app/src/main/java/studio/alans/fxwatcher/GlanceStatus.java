@@ -17,7 +17,9 @@ import java.util.Locale;
  *           act     low within 30 min (from under 8), falling 0.3+ a minute over 10 min, or under 4.5 and
  *                   falling 0.05+ a minute
  *           watch   under 5, over 10, high within 30 min, or falling with 1 U+ still on board and low within
- *                   60 min (Think Like a Pancreas: insulin on board keeps a fall going)
+ *                   45 min, within 40 min when a meal or carbs went in the last 45 min (Think Like a Pancreas:
+ *                   insulin on board keeps a fall going; tuned 10 Dec 2026, most false alarms came soon after
+ *                   a meal)
  *           ok      in range; none: no reading for 15 min
  *   key     colour key for the glucose band palette (low, low_soon, low_side, ok, high, very_high, none)
  *
@@ -37,7 +39,9 @@ final class GlanceStatus {
     static final int FAST_WINDOW_MIN = 10;
     static final double FLOOR_BELOW = 4.5, FLOOR_RATE = 0.05;
     static final double IOB_ACTIVE = 1.0;
-    static final int IOB_SOON_MIN = 60, HIGH_SOON_MIN = 30;
+    static final int IOB_SOON_MIN = 45, HIGH_SOON_MIN = 30;
+    /** A meal or carbs this recent: "Falling, may go low" only when the low is MEAL_SOON_MIN away or closer. */
+    static final int MEAL_RECENT_MIN = 45, MEAL_SOON_MIN = 40;
 
     static final String NONE = "none", OK = "ok", WATCH = "watch", ACT = "act", URGENT = "urgent";
     private static final String[] LEVELS = {NONE, OK, WATCH, ACT, URGENT};
@@ -137,6 +141,11 @@ final class GlanceStatus {
 
     /** readings {ms, mmol/L} oldest first; iob units on board, NaN when unknown. */
     static Result compute(List<double[]> readings, long now, double iob) {
+        return compute(readings, now, iob, 0);
+    }
+
+    /** mealAt: when the last meal or carbs were logged (not a hypo treatment), 0 when none known. */
+    static Result compute(List<double[]> readings, long now, double iob, long mealAt) {
         Result r = new Result();
         int n = readings.size();
         while (n > 0 && readings.get(n - 1)[0] > now + MIN) n--;
@@ -162,7 +171,9 @@ final class GlanceStatus {
         }
         if (!Double.isNaN(s) && g < FLOOR_BELOW && s <= -FLOOR_RATE + 1e-9) return done(r, ACT, "low_soon", "Low soon");
         if (g < LOW_SIDE) return done(r, WATCH, "low_side", falling ? "Low side, falling" : "Low side");
-        if (!Double.isNaN(iob) && iob >= IOB_ACTIVE && falling && r.lowInMin <= IOB_SOON_MIN && g < SOON_BELOW) {
+        boolean meal = mealAt > 0 && now >= mealAt && now - mealAt <= MEAL_RECENT_MIN * MIN;
+        if (!Double.isNaN(iob) && iob >= IOB_ACTIVE && falling && r.lowInMin <= (meal ? MEAL_SOON_MIN : IOB_SOON_MIN)
+                && g < SOON_BELOW) {
             return done(r, WATCH, "low_side", "Falling, may go low");
         }
         String suffix = "rising".equals(r.trend) ? ", rising" : falling ? ", easing" : "";

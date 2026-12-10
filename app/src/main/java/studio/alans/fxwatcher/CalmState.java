@@ -56,6 +56,7 @@ final class CalmState {
         long autoOffSince;             // CamAPS auto mode not On since then; 0 when on
         long bolusYesUntil;            // "Yes done" tapped: no "Did you bolus?" until then
         double iob = Double.NaN;       // insulin on board in units, NaN when unknown
+        long mealAt;                   // the last meal or carbs logged, not a hypo treatment (0 = none)
         String serverLevel = "";       // the co-pilot's glance level and label (HA_GLANCE), when it was worked out
         String serverLabel = "";
         long serverAt;
@@ -192,7 +193,7 @@ final class CalmState {
     static Result compute(Input in) {
         Result r = new Result();
         r.stale = in.glucose < 0 || in.now - in.glucoseAt > STALE_AFTER;
-        GlanceStatus.Result g = r.glance = GlanceStatus.compute(in.readings, in.now, in.iob);
+        GlanceStatus.Result g = r.glance = GlanceStatus.compute(in.readings, in.now, in.iob, in.mealAt);
         if (in.treating) return set(r, TREATING, "Treating, alarm still buzzes");
         boolean low = !r.stale && in.glucose < LOW;
         if (low) {

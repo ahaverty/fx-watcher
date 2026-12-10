@@ -65,6 +65,7 @@ final class Calm {
         in.hypoGrams = p.getFloat(Store.HYPO_G, 0);
         in.hypoMmol = p.getFloat(Store.HYPO_MMOL, -1f);
         in.iob = LowWarnings.iob(p, now);
+        in.mealAt = p.getLong(Store.MEAL_AT, 0);
         String[] sg = p.getString(Store.SERVER_GLANCE, "").split("\\|", -1);
         if (sg.length == 3) {
             try {

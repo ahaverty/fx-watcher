@@ -47,8 +47,10 @@ public class GlanceStatusTest {
         for (Object o : cases) {
             Map<String, Object> c = (Map<String, Object>) o;
             Object iob = c.get("iob");
+            Object meal = c.get("meal_min");
             GlanceStatus.Result r = GlanceStatus.compute(readings((List<Object>) c.get("readings")), NOW,
-                    iob == null ? Double.NaN : ((Number) iob).doubleValue());
+                    iob == null ? Double.NaN : ((Number) iob).doubleValue(),
+                    meal == null ? 0 : NOW - (long) (((Number) meal).doubleValue() * GlanceStatus.MIN));
             for (Map.Entry<String, Object> e : ((Map<String, Object>) c.get("expect")).entrySet()) {
                 Object got = field(r, e.getKey());
                 Object want = e.getValue();

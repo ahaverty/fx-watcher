@@ -80,6 +80,9 @@ final class Store {
     static final String HYPO_AT = "hypo_at", HYPO_G = "hypo_g", HYPO_MMOL = "hypo_mmol";   // the last hypo treatment logged in CamAPS: when, grams, glucose then
     static final String CALM_YES_UNTIL = "calm_yes_until";
     static final String SERVER_GLANCE = "server_glance";        // the co-pilot's glance from HA_GLANCE: "level|label|at ms"      // "Did you bolus?" answered yes until then
+    static final String TREAT_EARLY = "treat_early_on";            // Treat early heads-up (default on)
+    static final String TREAT_EARLY_STATE = "treat_early_state";   // TreatEarly.State
+    static final String MEAL_AT = "meal_at";                       // the last meal or carbs logged (not a hypo treatment)
     static final String TREAT_UNTIL = "treat_until";            // Treating mode end time (0 = not treating)
     static final String TREAT_AT = "treat_at";                  // when it was armed
     static final String TREAT_BASE = "treat_base";              // glucose when armed (NaN until the first reading)

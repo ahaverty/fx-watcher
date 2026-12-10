@@ -57,6 +57,7 @@ final class Nudges {
         SharedPreferences p = Store.p(c);
         NudgeRules.BolusLog log = boluses(p);
         NudgeRules.Bolus b = r.kind == BolusTracker.Kind.NEW ? log.add(r.at, r.units, r.carbs) : log.setCarbs(r.at, r.carbs);
+        if (!Double.isNaN(r.carbs) && r.carbs > 0) mealAt(c, r.at);
         DupGuards.delivered(c, r.at, r.units, r.carbs);
         if (b != null && !b.alerted && p.getBoolean(Store.NUDGE_DUPLICATE, false) && Phone.readerOn(c)) {
             // Without the screen reader a CamAPS re-post can't be told from a real second bolus.
@@ -69,6 +70,12 @@ final class Nudges {
         }
         p.edit().putString(Store.NUDGE_BOLUSES, log.save()).apply();
         forwardInsulin(c);
+    }
+
+    /** A meal or carbs were logged (bolus with carbs, Add meal that is not a hypo treatment): the glance and Treat early. */
+    static void mealAt(Context c, long at) {
+        SharedPreferences p = Store.p(c);
+        if (at > p.getLong(Store.MEAL_AT, 0)) p.edit().putLong(Store.MEAL_AT, at).apply();
     }
 
     /** A slowly absorbed meal, from CamAPS's Add meal screen or its chart. */
@@ -88,6 +95,7 @@ final class Nudges {
         p.edit().putString(Store.NUDGE_GLUCOSE, g.save()).apply();
         Treating.reading(c, mmol, now);
         LowWarnings.reading(c, g, mmol, now);
+        TreatEarly.reading(c, g, now);
         Calm.refresh(c);
         NudgeRules.Trend trend = g.trend(now);
         BoostTracker t = boost(p);
