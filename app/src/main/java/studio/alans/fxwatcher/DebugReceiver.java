@@ -28,6 +28,7 @@ import java.util.Arrays;
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd bolus_check   (missed bolus deadline check now)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es info "Sensor expires in less than 24 hours." --el at <ms>   (sensor expiry)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es title Alert --es info "9.8 U of insulin left in reservoir."   (reservoir, HA only)
+ *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --ez treat_early_test true   (what the Treat early heads-up looks like; nothing saved or sent)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es sensor_sim "Pairing code|8538"   (what SensorSwap makes of these texts, app log only, nothing saved or sent)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --ei quiet 30   (quiet event for 30 min; --es cmd quiet_end ends it)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd log_dump  (the app's event log to logcat, tag FXWatcherLog)
@@ -103,6 +104,7 @@ public class DebugReceiver extends BroadcastReceiver {
             Store.log(c, "Sensor sim (dry run): " + k + ", code on screen "
                     + (SensorSwap.pairingCode(Arrays.asList(sensorSim.split("\\|"))) != null));
         }
+        if (i.getBooleanExtra("treat_early_test", false)) TreatEarly.test(c);
         String overlay = i.getStringExtra("overlay");
         if ("working".equals(overlay)) WorkingOverlay.preview(c);
         else if ("done".equals(overlay)) WorkingOverlay.finished(c, true, "Your turn · check, then Next and Deliver");

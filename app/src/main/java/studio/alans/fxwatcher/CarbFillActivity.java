@@ -20,7 +20,14 @@ public class CarbFillActivity extends Activity {
         String label = getIntent().getStringExtra(EXTRA_LABEL);
         CarbFill.Kind kind = getIntent().getBooleanExtra(EXTRA_LOW, false) ? CarbFill.Kind.LOW : CarbFill.Kind.MEAL;
         if ("widget hypo".equals(label)) CalmCarbWidget.disarm(this);
+        boolean early = TreatEarly.LABEL.equals(label);
+        if (early) TreatEarly.took(this, grams);
         String no = CarbFill.request(this, grams, label == null ? "widget" : label, kind);
+        if (no != null && early) {
+            // "Took" means it is eaten: keep it even when CamAPS can't be filled in.
+            TreatEarly.logOnly(this, grams, System.currentTimeMillis());
+            no = "Logged " + grams + " g. Add it in CamAPS too: " + no;
+        }
         if (no != null) Toast.makeText(this, no, Toast.LENGTH_LONG).show();
         finish();
     }

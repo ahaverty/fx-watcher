@@ -47,6 +47,27 @@ public class CamapsListener extends NotificationListenerService {
         return instance != null;
     }
 
+    /**
+     * Treat early takes the place of the glucose co-pilot's low note (Home Assistant app, tag
+     * glucose_copilot_low_coming or glucose_copilot_fast_drop) so only one low note is in the shade.
+     */
+    static void cancelCopilotLow(Context c) {
+        CamapsListener l = instance;
+        if (l == null) return;
+        try {
+            for (StatusBarNotification sbn : l.getActiveNotifications()) {
+                String tag = sbn.getTag();
+                if (sbn.getPackageName() != null && sbn.getPackageName().startsWith("io.homeassistant.companion")
+                        && tag != null && (tag.startsWith("glucose_copilot_low_coming") || tag.startsWith("glucose_copilot_fast_drop"))) {
+                    l.cancelNotification(sbn.getKey());
+                    Store.logCam(c, "Treat early replaced the co-pilot's note (" + tag + ")");
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "co-pilot note", e);
+        }
+    }
+
     /** Re-reads the active notifications so the monitor knows CamAPS is still there. False if not bound. */
     static boolean poll(Context c) {
         CamapsListener l = instance;

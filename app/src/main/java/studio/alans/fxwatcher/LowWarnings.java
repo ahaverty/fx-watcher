@@ -142,6 +142,7 @@ final class LowWarnings {
                         "I'm treating", treat).build())
                 .addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat),
                         "Dismiss", dismiss).build());
+        TreatEarly.dismiss(c);      // one low note at a time: this stronger one takes the Treat early note's place
         c.getSystemService(NotificationManager.class).notify(ID, b.build());
         directBuzz(c);
     }
