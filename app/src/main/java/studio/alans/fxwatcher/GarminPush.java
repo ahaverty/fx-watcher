@@ -18,7 +18,7 @@ import java.util.Map;
  * Connect IQ phone SDK (the same way xDrip+ feeds its watch faces). The face keeps its own 5 min
  * poll of the local state.json as a fallback, so a missed push only costs a little time.
  *
- * Only the Calm face is addressed, only on Garmin devices that are connected right now, and what
+ * Only the Calm face and the Calm glucose run field are addressed, only on Garmin devices that are connected right now, and what
  * is sent is the same words and colour as the phone shows plus the glucose number the face never
  * draws. Needs Garmin Connect on the phone. Turn it off in Settings (Calm view).
  */
@@ -28,6 +28,9 @@ final class GarminPush {
 
     /** The Calm watch face's app id (its manifest id). */
     static final String FACE_APP_ID = "ee691ea38b34412999c7870f00ac265b";
+
+    /** The Calm glucose run data field's app id. Not installed is normal, so its failures are not logged. */
+    static final String RUN_APP_ID = "2283d3cff276467c869ad134dfb0438a";
 
     private static final long MIN_GAP_MS = 20_000L, RESEND_MS = 4 * 60_000L;
 
@@ -165,6 +168,7 @@ final class GarminPush {
                 List<IQDevice> devices = q.getConnectedDevices();
                 if (devices == null) return;
                 final IQApp face = new IQApp(FACE_APP_ID);
+                final IQApp run = new IQApp(RUN_APP_ID);
                 for (IQDevice d : devices) {
                     if (d.getStatus() != IQDevice.IQDeviceStatus.CONNECTED) continue;
                     q.sendMessage(d, face, new HashMap<>(message), (device, a, status) -> {
@@ -172,6 +176,9 @@ final class GarminPush {
                             Store.log(app, "Garmin push to " + device.getFriendlyName() + ": " + status);
                         }
                     });
+                    try {
+                        q.sendMessage(d, run, new HashMap<>(message), (device, a, status) -> { });
+                    } catch (Exception ignored) { }
                 }
             } catch (Exception e) {
                 Store.log(app, "Garmin push failed: " + e.getClass().getSimpleName());

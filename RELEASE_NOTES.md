@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.22.0:** The new **Calm glucose** run data field on the Garmin watch gets each reading pushed the moment CamAPS has it, the same way the Calm face does. Nothing changes if the field is not installed.
+
 **New in v3.21.0:** Home Assistant keeps hearing FX Watcher when its cloud address goes down. Settings > Connections has an optional **home network** webhook address (for example `http://192.168.0.200:8123/api/webhook/<id>`). It is tried first with a short timeout, so at home a Nabu Casa outage no longer cuts Home Assistant off; away from home it falls back to the main address. Nothing else changed.
 
 **New in v3.20.0:** Meal planner from the widget. On the calm widget (normal and two-row sizes), a tap on the right-hand side of the status area opens Meal Log's planner; the left side and the rest of the background still open CamAPS. The three-dots menu also ends with **Open meal planner**. Both only show up when Meal Log is installed.

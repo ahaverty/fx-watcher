@@ -72,3 +72,11 @@ upload: only the old face used its broadcast, and nothing else needs that.
 * To change the port, edit `URL` in `calm-face/source/CalmService.mc` and `calm-glance/source/GlanceApp.mc`
   and the port in FX Watcher's settings. They must match.
 * Settings a user can change on the phone (port, stale time) are left out to keep the first build small.
+
+## Calm glucose (run data field)
+
+`calm-run/` is a data field for the run screen: glucose and a trend arrow in the band colours, and under it the
+phone's warning line ("Falling, may go low") while it is under 7 min old, otherwise how old the reading is after
+6 min. Grey "--" and "no data" after 15 min. It gets the same state as the face: FX Watcher pushes each reading to
+it (`GarminPush.RUN_APP_ID`, from FX Watcher 3.22.0) and its background service also fetches state.json every 5 min.
+Add it to the Run activity's data screens on the watch (Run > settings > Data screens > a field > Connect IQ > Calm glucose).
