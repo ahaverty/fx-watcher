@@ -17,6 +17,7 @@ import java.util.Arrays;
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es status clear (back to the real CamAPS state)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd test|check|silence|snooze|unsnooze
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es url https://...   (webhook)
+ *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es url_local http://...   (home network webhook, tried first)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --ei pump_min 25   (pump link warning, minutes)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es ns_url https://... --es ns_token ...   (Nightscout)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd ns_flush   (send queued events now)
@@ -44,6 +45,11 @@ public class DebugReceiver extends BroadcastReceiver {
         if (url != null) {
             Store.p(c).edit().putString(Store.URL, url.trim()).apply();
             Store.log(c, "Webhook URL set over adb");
+        }
+        String urlLocal = i.getStringExtra("url_local");
+        if (urlLocal != null) {
+            Store.p(c).edit().putString(Store.URL_LOCAL, urlLocal.trim()).apply();
+            Store.log(c, "Local webhook URL set over adb");
         }
         String nsUrl = i.getStringExtra("ns_url"), nsToken = i.getStringExtra("ns_token");
         if (nsUrl != null || nsToken != null) {

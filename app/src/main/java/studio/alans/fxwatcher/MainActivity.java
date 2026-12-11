@@ -447,6 +447,14 @@ public class MainActivity extends Activity {
         url.setText(p.getString(Store.URL, ""));
         url.setHint("https://…/api/webhook/…");
         cur.addView(url);
+        cur.addView(text("Same webhook on your home network (optional). Tried first, so a cloud outage "
+                + "doesn't cut Home Assistant off while you're home; away from home it falls back to the "
+                + "address above.", 14));
+        EditText urlLocal = new EditText(this);
+        urlLocal.setSingleLine(true);
+        urlLocal.setText(p.getString(Store.URL_LOCAL, ""));
+        urlLocal.setHint("http://192.168.x.x:8123/api/webhook/…");
+        cur.addView(urlLocal);
         cur.addView(text("Nightscout. Sends boluses, carbs, Boost/Ease-off and active insulin seen in "
                 + "CamAPS. Use an access token whose role can create treatments and device status.", 14));
         EditText nsUrl = field("Nightscout address", null, p.getString(Store.NS_URL, ""));
@@ -505,6 +513,7 @@ public class MainActivity extends Activity {
                     .putBoolean(Store.MAX_VOLUME, maxVol.isChecked())
                     .putBoolean(Store.STATUS_NOTIF, statusN.isChecked())
                     .putString(Store.URL, url.getText().toString().trim())
+                    .putString(Store.URL_LOCAL, urlLocal.getText().toString().trim())
                     .putString(Store.NS_URL, nsUrl.getText().toString().trim())
                     .putString(Store.NS_TOKEN, nsToken.getText().toString().trim())
                     .putBoolean(Store.BED_ON, bedOn.isChecked())

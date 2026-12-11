@@ -645,34 +645,47 @@ public class CamapsListener extends NotificationListenerService {
         }
     }
 
+    /**
+     * Sends to Home Assistant. The home network address (if set) is tried first with a short timeout,
+     * so a cloud outage (e.g. Nabu Casa cutting remote access) doesn't cut Home Assistant off while
+     * the phone is at home; then the main (cloud) address.
+     */
     private static void post(Context c, String body) {
         SharedPreferences p = Store.p(c);
         String url = p.getString(Store.URL, "");
-        if (url == null || url.isEmpty()) return;
+        String local = p.getString(Store.URL_LOCAL, "");
+        boolean hasUrl = url != null && !url.isEmpty(), hasLocal = local != null && !local.isEmpty();
+        if (!hasUrl && !hasLocal) return;
 
         net.execute(() -> {
             for (int attempt = 0; attempt < 3; attempt++) {
-                HttpURLConnection conn = null;
-                try {
-                    conn = (HttpURLConnection) new URL(url).openConnection();
-                    conn.setRequestMethod("POST");
-                    conn.setConnectTimeout(10000);
-                    conn.setReadTimeout(10000);
-                    conn.setDoOutput(true);
-                    conn.setRequestProperty("Content-Type", "application/json");
-                    try (OutputStream os = conn.getOutputStream()) {
-                        os.write(body.getBytes(StandardCharsets.UTF_8));
-                    }
-                    int code = conn.getResponseCode();
-                    if (code >= 200 && code < 300) return;
-                    Log.w(TAG, "HA webhook returned " + code);
-                } catch (Exception e) {
-                    Log.w(TAG, "POST failed (attempt " + (attempt + 1) + ")", e);
-                } finally {
-                    if (conn != null) conn.disconnect();
-                }
+                if (hasLocal && send(local, body, 2500, 5000)) return;
+                if (hasUrl && send(url, body, 10000, 10000)) return;
                 try { Thread.sleep(5000L * (attempt + 1)); } catch (InterruptedException ignored) { return; }
             }
         });
+    }
+
+    private static boolean send(String url, String body, int connectMs, int readMs) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(connectMs);
+            conn.setReadTimeout(readMs);
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(body.getBytes(StandardCharsets.UTF_8));
+            }
+            int code = conn.getResponseCode();
+            if (code >= 200 && code < 300) return true;
+            Log.w(TAG, "HA webhook returned " + code + " (" + url.replaceAll("/api/webhook/.*|nabu\\.casa/.*", "…") + ")");
+        } catch (Exception e) {
+            Log.w(TAG, "POST failed: " + e);
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return false;
     }
 }

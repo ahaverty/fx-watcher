@@ -16,6 +16,7 @@ final class Store {
 
     // Settings
     static final String URL = "url";                    // optional Home Assistant webhook
+    static final String URL_LOCAL = "url_local";        // optional same webhook on the home network, tried first
     static final String SIGNAL_MIN = "signal_min";      // auto mode not On / no glucose -> alarm after
     static final String MISSING_MIN = "missing_min";    // CamAPS notification gone -> alarm after
     static final String STALE_MIN = "stale_min";        // FX Watcher can't confirm CamAPS -> alarm after
