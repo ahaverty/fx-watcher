@@ -55,6 +55,15 @@ public class CarbMenuActivity extends Activity {
         card.addView(item("Slowly absorbed meal\u2026", CarbSheetActivity.SLOW));
         card.addView(item("Bolus slider\u2026", CarbSheetActivity.MEAL));
         card.addView(item("Meal or snack, no bolus\u2026", CarbSheetActivity.ADD));
+        Intent plan = Calm.plannerIntent(this);
+        if (plan != null) {
+            TextView t = item("Open meal planner", null);
+            t.setOnClickListener(v -> {
+                startActivity(plan);
+                finish();
+            });
+            card.addView(t);
+        }
         setContentView(root);
     }
 

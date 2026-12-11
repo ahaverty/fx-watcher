@@ -21,7 +21,8 @@ import java.util.List;
  * word, a line under it and a large free area; a normal row puts the word on its own line above the amounts, so
  * the longest glance words always fit; a shorter widget keeps a single row with a shrinking, wrapping word.
  * The word is plain white while things are in range and takes its band colour only when it says something to
- * act on. The background and the word open CamAPS. An amount reads "15 g" (carbs for the bolus calculator).
+ * act on. The background and the word open CamAPS; in the two larger sizes the right-hand side of the status
+ * area opens Meal Log's planner instead (no extra button, 10 Dec 2026). An amount reads "15 g" (carbs for the bolus calculator).
  * A tap on an amount starts the bolus-calculator fill for it (a plan from Meal Log comes first, in teal);
  * CamAPS still asks you before anything is delivered. When glucose is under 5.0 or heading low, the bolus
  * amounts under 20 g go away and the last slot becomes a purple "15 g hypo". A hypo treatment is recorded by
@@ -171,6 +172,8 @@ public class CalmCarbWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.cc_root, Calm.open(c));
         v.setOnClickPendingIntent(R.id.cc_status, Calm.open(c));
         v.setContentDescription(R.id.cc_status, word + ". Open CamAPS");
+        // The right-hand side of the status area (the two larger sizes) opens Meal Log's planner (10 Dec 2026).
+        v.setOnClickPendingIntent(R.id.cc_plan, Calm.planner(c));
 
         CalmState.Input in = Calm.input(c, now);
         boolean low = CarbFill.enabled(c) && CarbOptions.lowOffered(in.glucose, in.glucoseAt, r.state, now);

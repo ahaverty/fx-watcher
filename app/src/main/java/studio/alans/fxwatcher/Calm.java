@@ -26,7 +26,7 @@ final class Calm {
 
     static final String CH = "calm";
     static final int ID = 5;
-    private static final int REQ_OPEN = 501, REQ_YES = 502, REQ_END = 503;
+    private static final int REQ_OPEN = 501, REQ_YES = 502, REQ_END = 503, REQ_PLAN = 504;
 
     private static String lastKey = "";
 
@@ -119,6 +119,24 @@ final class Calm {
         if (i == null) i = new Intent(c, MainActivity.class);
         return PendingIntent.getActivity(c, REQ_OPEN, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** Meal Log's planner (meallog://plan), or null when Meal Log isn't installed. */
+    static Intent plannerIntent(Context c) {
+        Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("meallog://plan")).setPackage(BolusTab.MEAL_LOG);
+        try {
+            c.getPackageManager().getPackageInfo(BolusTab.MEAL_LOG, 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            return null;
+        }
+        return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    /** The widget's right-hand area: Meal Log's planner, or CamAPS when Meal Log isn't installed. */
+    static PendingIntent planner(Context c) {
+        Intent i = plannerIntent(c);
+        if (i == null) return open(c);
+        return PendingIntent.getActivity(c, REQ_PLAN, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** The launch intent for whichever CamAPS FX is installed, or null. */

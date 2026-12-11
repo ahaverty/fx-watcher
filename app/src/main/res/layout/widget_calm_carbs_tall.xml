@@ -15,55 +15,80 @@
     android:paddingEnd="6dp"
     android:paddingBottom="6dp">
 
-    <LinearLayout
-        android:id="@+id/cc_status"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="18dp"
-        android:orientation="horizontal"
-        android:paddingStart="6dp"
-        android:paddingEnd="6dp">
+        android:layout_height="wrap_content">
 
-        <ImageView
-            android:id="@+id/cc_dot"
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:contentDescription="@null"
-            android:src="@drawable/calm_dot" />
-
-        <TextView
-            android:id="@+id/cc_word"
-            style="@style/WidgetWord"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/cc_status"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="7dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Steady"
-            android:textSize="15sp" />
+            android:gravity="center_vertical"
+            android:minHeight="18dp"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
 
-        <!-- Gives way to the word: it is only a reminder of where the amounts go. -->
-        <TextView
-            android:id="@+id/cc_hint"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:gravity="end"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_hint"
-            android:textColor="@color/widget_text_muted"
-            android:textSize="11sp" />
+            <ImageView
+                android:id="@+id/cc_dot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:contentDescription="@null"
+                android:src="@drawable/calm_dot" />
 
-        <TextView
-            android:id="@+id/cc_sub"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone" />
-    </LinearLayout>
+            <TextView
+                android:id="@+id/cc_word"
+                style="@style/WidgetWord"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Steady"
+                android:textSize="15sp" />
+
+            <!-- Gives way to the word: it is only a reminder of where the amounts go. -->
+            <TextView
+                android:id="@+id/cc_hint"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_hint"
+                android:textColor="@color/widget_text_muted"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/cc_sub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Right-hand side: opens Meal Log's planner. Empty FrameLayouts (widgets can't use View or Space): the left
+             one takes no taps, so they fall through to the status area underneath, which opens CamAPS. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="3" />
+
+            <FrameLayout
+                android:id="@+id/cc_plan"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="2"
+                android:contentDescription="Open the Meal Log planner" />
+        </LinearLayout>
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"

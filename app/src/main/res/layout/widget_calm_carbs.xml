@@ -56,6 +56,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone" />
+
+        <!-- The planner area lives in the two larger sizes only; this keeps the view id the same in all three. -->
+        <FrameLayout
+            android:id="@+id/cc_plan"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout

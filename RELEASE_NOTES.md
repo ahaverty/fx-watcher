@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.20.0:** Meal planner from the widget. On the calm widget (normal and two-row sizes), a tap on the right-hand side of the status area opens Meal Log's planner; the left side and the rest of the background still open CamAPS. The three-dots menu also ends with **Open meal planner**. Both only show up when Meal Log is installed.
+
 **New in v3.19.0:** Treat early. About 15 min before a likely low (falling, 1 U or more still on board, no carbs logged in the last 15 min) a heads-up says "Treat early: 5.1 falling. Low likely in about 15 min. 5 g fast carbs now could head it off." (10 g when already under 4.5 and falling fast). One short buzz, no sound, its own "Treat early" channel; buttons **Took 5 g**, **Took 10 g** (entered in CamAPS as a hypo treatment) and **Not now**. One per low, gone when glucose is back above 4.5 and not falling or after 45 min. Settings > low warnings to turn it off. The glance word "Falling, may go low" now needs the low within 45 min (40 min soon after a meal), so it says it less often after meals.
 
 **New in v3.18.1:** the widgets sit lighter on the home screen. Smaller, fixed 16 dp corners instead of the launcher's very round ones, and a more see-through surface (about half, so the wallpaper shows through), on both the calm carbs widget and the Calm widget. Nothing else changed.

@@ -10,68 +10,93 @@
     android:orientation="vertical"
     android:padding="10dp">
 
-    <LinearLayout
-        android:id="@+id/cc_status"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
+        android:layout_weight="1">
 
         <LinearLayout
+            android:id="@+id/cc_status"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
 
-            <ImageView
-                android:id="@+id/cc_dot"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:contentDescription="@null"
-                android:src="@drawable/calm_dot" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/cc_dot"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/calm_dot" />
+
+                <TextView
+                    android:id="@+id/cc_word"
+                    style="@style/WidgetWord"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="9dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Steady"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/cc_hint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:gravity="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/widget_hint"
+                    android:textColor="@color/widget_text_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/cc_word"
-                style="@style/WidgetWord"
-                android:layout_width="wrap_content"
+                android:id="@+id/cc_sub"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="9dp"
+                android:layout_marginStart="19dp"
+                android:layout_marginTop="3dp"
                 android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Steady"
-                android:textSize="22sp" />
-
-            <TextView
-                android:id="@+id/cc_hint"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:gravity="end"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="@string/widget_hint"
+                android:text="@string/widget_open"
                 android:textColor="@color/widget_text_muted"
-                android:textSize="12sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/cc_sub"
+        <!-- Right-hand side: opens Meal Log's planner. Empty FrameLayouts (widgets can't use View or Space): the left
+             one takes no taps, so they fall through to the status area underneath, which opens CamAPS. -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="19dp"
-            android:layout_marginTop="3dp"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_open"
-            android:textColor="@color/widget_text_muted"
-            android:textSize="13sp" />
-    </LinearLayout>
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="3" />
+
+            <FrameLayout
+                android:id="@+id/cc_plan"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="2"
+                android:contentDescription="Open the Meal Log planner" />
+        </LinearLayout>
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
