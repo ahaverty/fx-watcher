@@ -19,8 +19,10 @@ your settings are kept. From v3.8.0 the app checks for updates itself (quiet not
 > or Ypsomed. It can fail (phone off, battery dead, a CamAPS update changing its notification).
 > Keep CamAPS FX's own alerts on. FX Watcher only *reads* CamAPS (its notification, and its
 > screen if you turn on the optional screen reader) and may reopen the app; it never changes
-> CamAPS settings and never touches insulin delivery. The one tap it can make is opt-in and off by
-> default: [opening the Bolus tab](#open-the-bolus-tab-opt-in) when another app asks.
+> CamAPS settings and never touches insulin delivery. What it can do in CamAPS is opt-in and off by
+> default: [opening the Bolus tab](#open-the-bolus-tab-opt-in) when another app asks, Carbs for
+> CamAPS, and [reading the chart before a meal plan](#read-the-chart-before-a-meal-plan-opt-in)
+> (navigation only).
 
 ## What it alarms on
 
@@ -349,6 +351,28 @@ opens CamAPS. Within 20 seconds, on CamAPS's home screen, FX Watcher taps the **
 the calculator is open. That is the only tap it ever makes in CamAPS: never a number, never
 Deliver, not on any other screen, and not at all if the calculator is already showing. Requests
 while it is off are logged and ignored. Every build checks that this is the only acting code.
+
+### Read the chart before a meal plan (opt-in)
+
+Off by default. With **Settings > Connections > Read CamAPS's chart when Meal Log plans a meal** on
+(and the screen reader on), Meal Log sends `studio.alans.fxwatcher.action.REFRESH_CHART` (extras
+`max_age_min`, default 12, and `reason`) when a plan starts. If the chart basal and active insulin
+FX Watcher last read are older than that, it opens CamAPS and, by navigation only: taps **Rotate
+screen** (the landscape chart, which the screen reader reads as usual), swipes the chart towards now
+or zooms it in if the latest time isn't readable (each at most twice, on the chart only), taps
+**Rotate screen** again, opens the side menu for **Active insulin** and closes it with **Close
+options**, then goes back to Meal Log. It answers with
+`studio.alans.fxwatcher.action.CHART_REFRESHED` (to Meal Log, bolus permission): `ok`, `ran`,
+`problem`, `chart_through`, `iob`, `iob_at`.
+
+It never types, never confirms, and stops at once without touching anything on the calculator,
+Add meal, any box with Confirm, a delivery, an Alert or Information popup, or a screen it doesn't
+know (it only dismisses CamAPS's **Help** tips). Not with the screen off or locked, not while Carbs
+for CamAPS runs, 25 s at most, every step logged. The acting calls live in `CamapsNav.java` and CI
+counts them.
+
+The same file lets Carbs for CamAPS scroll the side menu back to the top when **Add meal** has
+scrolled out of view, instead of giving up.
 
 ## Home Assistant (optional, advanced)
 

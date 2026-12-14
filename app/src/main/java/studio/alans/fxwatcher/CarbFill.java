@@ -144,6 +144,7 @@ final class CarbFill {
     static Screen classify(List<String> texts, boolean hasEditable, boolean hasGlucoseField) {
         boolean confirm = false, carbsTitle = false, glucoseTitle = false, calc = false, home = false;
         boolean addMeal = false, alerts = false, settings = false, amount = false, cont = false, durationBox = false;
+        boolean closeOptions = false, activeInsulin = false, sinceRefill = false;
         boolean busy = false, deliveredDone = false;
         boolean infoTitle = false, deliveredAgo = false, benignInfo = false, startBox = false, off = false, modeWord = false, gcho = false;
         for (String raw : texts) {
@@ -165,6 +166,9 @@ final class CarbFill {
             if (l.equals("add meal")) addMeal = true;
             if (l.equals("alerts")) alerts = true;
             if (l.equals("settings")) settings = true;
+            if (l.equals("close options")) closeOptions = true;
+            if (l.equals("active insulin")) activeInsulin = true;
+            if (l.equals("since refill")) sinceRefill = true;
             if (l.equals("amount")) amount = true;
             if (l.equals("continue")) cont = true;
             if (l.equals("boost duration") || l.equals("ease-off duration")) durationBox = true;
@@ -175,7 +179,10 @@ final class CarbFill {
         if (busy || (deliveredDone && !infoTitle)) return Screen.BUSY;
         if (infoTitle && (deliveredAgo || benignInfo || deliveredDone)) return Screen.INFO_POPUP;
         if (infoTitle) return Screen.OTHER_DIALOG;
-        if (addMeal && alerts && settings) return Screen.DRAWER;
+        // The side menu, even when its list is scrolled so Add meal (or Settings) is out of view: "Close options" is
+        // its header's close button, and the pump / sensor rows only show there.
+        if (!amount && !cont && (closeOptions || (addMeal && alerts) || (alerts && settings) || (activeInsulin && sinceRefill)))
+            return Screen.DRAWER;
         if (startBox && confirm) return Screen.MODE_START;
         if (durationBox) return Screen.MODE_DURATION;
         if (confirm && off && modeWord && !carbsTitle && !glucoseTitle) return Screen.MODE_OFF;
@@ -488,7 +495,7 @@ final class CarbFill {
         final Kind kind;
         final long deadline;
         final boolean correction;
-        int actions, backs, waits;
+        int actions, backs, waits, menuScrolls;
         boolean waitingLogged;
         long lastAt;
         Step lastStep;
@@ -767,6 +774,16 @@ final class CarbFill {
             }
             case OPEN_ADD_MEAL: {
                 AccessibilityNodeInfo item = addMealItem(root);
+                if (item == null && r.menuScrolls < 1) {
+                    // the menu's list is scrolled down a little: back to the top, then look again
+                    r.menuScrolls++;
+                    r.actions++;
+                    r.lastAt = now;
+                    int moved = CamapsNav.scrollMenuTop(root);
+                    Store.logCam(c, "Carbs for CamAPS: Add meal not in view, scrolled the menu to the top (" + moved + ")");
+                    recheck(c, svc);
+                    return;
+                }
                 if (item == null) {
                     finish(c, r, false, "I couldn't find Add meal in the menu", root);
                     return;

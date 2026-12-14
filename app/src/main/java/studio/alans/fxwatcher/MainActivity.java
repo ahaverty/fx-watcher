@@ -472,6 +472,11 @@ public class MainActivity extends Activity {
                 + "The only tap FX Watcher ever makes in CamAPS: just the Bolus tab on the home screen, once, within "
                 + "20 s of the app asking. Never numbers, never Deliver. Needs the screen reader on.",
                 p.getBoolean(Store.TAP_BOLUS_TAB, false));
+        CheckBox chartRefresh = box("Read CamAPS's chart when Meal Log plans a meal, if the insulin data is over 12 min old. "
+                + "Opens CamAPS for about 15 s: the landscape chart (swipes or zooms the chart if needed) and the side menu "
+                + "for active insulin, then back to Meal Log. Navigation only, never numbers. Stops untouched on any "
+                + "box, the calculator or a screen it doesn't know. Needs the screen reader on.",
+                p.getBoolean(Store.CHART_REFRESH, false));
         cur = root;
 
         root.addView(button("Save settings", () -> {
@@ -502,6 +507,7 @@ public class MainActivity extends Activity {
                     .putBoolean(Store.NUDGE_BEDTIME, nudgeBedtime.isChecked())
                     .putBoolean(Store.SHARE_BOLUS, shareBolus.isChecked())
                     .putBoolean(Store.TAP_BOLUS_TAB, tapBolusTab.isChecked())
+                    .putBoolean(Store.CHART_REFRESH, chartRefresh.isChecked())
                     .putString(Store.PUMP_NAME, pumpName.getText().toString().trim())
                     .putInt(Store.BATT_NAG, Math.min(100, intOf(battNag, Store.DEF_BATT_NAG)))
                     .putInt(Store.BATT_ALARM, Math.min(100, intOf(battAlarm, Store.DEF_BATT_ALARM)))

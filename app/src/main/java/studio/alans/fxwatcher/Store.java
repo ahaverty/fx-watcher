@@ -177,6 +177,8 @@ final class Store {
     static final String CHART_SENT = "chart_sent";     // chart basal bins sent (ChartBasal.Ledger)
     static final String CHART_MEALS = "chart_meals";   // chart slow meals sent (ChartBasal.MealLedger)
     static final String CHART_LAST = "chart_last";     // last chart outcome logged (no repeats)
+    static final String CHART_THROUGH = "chart_through"; // last time (ms) the chart showed when it was last read
+    static final String CHART_REFRESH = "chart_refresh"; // ChartRefresh: read CamAPS's chart when Meal Log plans (off until turned on)
     // Quiet event (Quiet.java): end time, and the media volume / ringer mode before and as set
     static final String QUIET_UNTIL = "quiet_until";
     static final String QUIET_MEDIA_PREV = "quiet_media_prev";

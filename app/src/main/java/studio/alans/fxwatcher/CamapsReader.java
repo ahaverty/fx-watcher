@@ -66,11 +66,16 @@ public class CamapsReader extends AccessibilityService {
     protected void onServiceConnected() {
         Store.log(this, "CamAPS screen reader on");
         DupGuards.service = this;
+        instance = this;
     }
+
+    /** The connected reader, for ChartRefresh's navigation. */
+    static volatile CamapsReader instance;
 
     @Override
     public boolean onUnbind(android.content.Intent intent) {
         DupGuards.service = null;
+        instance = null;
         return super.onUnbind(intent);
     }
 
@@ -649,8 +654,11 @@ public class CamapsReader extends AccessibilityService {
                     sw.recycle();
                     ChartParser.Result r = ChartParser.parse(px, c.width(), c.height(), at, java.time.ZoneId.systemDefault());
                     ChartBasal.handle(CamapsReader.this, r, at);
+                    if (r.right > Store.p(CamapsReader.this).getLong(Store.CHART_THROUGH, 0)) Store.p(CamapsReader.this).edit().putLong(Store.CHART_THROUGH, r.right).apply();
+                    ChartRefresh.chartRead(r.right, at);
                     chartLog(null);
                 } catch (ChartParser.Fail f) {
+                    ChartRefresh.chartFailed(f.getMessage());
                     chartLog("Chart not read: " + f.getMessage());
                 } catch (Exception ex) {
                     Log.w(TAG, "chart", ex);
@@ -666,6 +674,23 @@ public class CamapsReader extends AccessibilityService {
                 Log.w(TAG, "chart screenshot failed: " + code);
             }
         });
+    }
+
+    /** ChartRefresh: look at the chart soon (after a swipe or zoom the canvas sends no event). */
+    void requestChartShot() {
+        main.removeCallbacks(chartShot);
+        main.postDelayed(chartShot, 1500);
+    }
+
+    /** ChartRefresh: where the chart is on screen, or null. */
+    Rect chartRect() {
+        return chartBounds();
+    }
+
+    /** ChartRefresh: CamAPS's window if it is the active one, else null. */
+    AccessibilityNodeInfo camapsWindow() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        return root != null && root.getPackageName() != null && root.getPackageName().toString().startsWith("com.camdiab.") ? root : null;
     }
 
     /** The chart: CamAPS's largest text-less View on screen. */

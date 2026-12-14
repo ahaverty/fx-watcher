@@ -23,9 +23,9 @@ jobs:
           gradle-version: '8.7'
       - name: CamAPS stays read-only
         # FX Watcher must never act on CamAPS (it runs an insulin pump): no accessibility actions,
-        # gestures or text input anywhere in the app, except the two opt-in files below.
+        # gestures or text input anywhere in the app, except the opt-in files below.
         run: |
-          if grep -rnE "performAction|dispatchGesture|performGlobalAction|ACTION_SET_TEXT|ACTION_CLICK|canPerformGestures=\"true\"|flagRequestFilterKeyEvents|flagRequestTouchExploration" app/src/main --exclude=BolusTab.java --exclude=CarbFill.java; then
+          if grep -rnE "performAction|dispatchGesture|performGlobalAction|ACTION_SET_TEXT|ACTION_CLICK|canPerformGestures=\"true\"|flagRequestFilterKeyEvents|flagRequestTouchExploration" app/src/main --exclude=BolusTab.java --exclude=CarbFill.java --exclude=CamapsNav.java --exclude=camaps_reader.xml; then
             echo "::error::An acting accessibility API appeared in the source. FX Watcher must stay read-only."
             exit 1
           fi
@@ -53,6 +53,29 @@ jobs:
               || [ "$(grep -c 'performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)' "$g")" != 1 ] \
               || [ "$(grep -c 'performGlobalAction(' "$g")" != 1 ]; then
             echo "::error::CarbFill may only click fields, type into the boxes of its steps, tap their Confirm, Next or Continue, and press Back."
+            exit 1
+          fi
+          # Opt-in 3: CamapsNav (ChartRefresh, CarbFill's menu scroll) navigates only: one click on the labels in
+          # TAPPABLE or the menu button, one backward scroll on the side menu's list, one gesture call (a swipe or a
+          # zoom on the chart canvas). No text, no paste, no long press, no global action, no Deliver/Confirm/Cancel.
+          n=app/src/main/java/studio/alans/fxwatcher/CamapsNav.java
+          if grep -nE "ACTION_SET_TEXT|ACTION_PASTE|ACTION_LONG_CLICK|ACTION_SCROLL_FORWARD|performGlobalAction|Deliver|Confirm|Cancel|Continue|\"Next\"" "$n" \
+              || [ "$(grep -c 'performAction(' "$n")" != 2 ] \
+              || [ "$(grep -c 'performAction(AccessibilityNodeInfo.ACTION_CLICK)' "$n")" != 1 ] \
+              || [ "$(grep -c 'performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)' "$n")" != 1 ] \
+              || [ "$(grep -c 'dispatchGesture(' "$n")" != 1 ] \
+              || ! grep -q 'TAPPABLE = {"Rotate screen", "Close options", "Acknowledge and dismiss"}' "$n"; then
+            echo "::error::CamapsNav may only tap its TAPPABLE labels or the menu button, scroll the menu up, and swipe or zoom the chart."
+            exit 1
+          fi
+          # The reader config may ask for gestures (CamapsNav) and screenshots, nothing else that acts.
+          x=app/src/main/res/xml/camaps_reader.xml
+          if grep -nE "flagRequestFilterKeyEvents|flagRequestTouchExploration|canRequestFilterKeyEvents|canRequestTouchExplorationMode" "$x"; then
+            echo "::error::The reader config asks for more than gestures."
+            exit 1
+          fi
+          if grep -rnE "dispatchGesture" app/src/main --exclude=CamapsNav.java; then
+            echo "::error::Only CamapsNav may make gestures."
             exit 1
           fi
       - name: Signing key

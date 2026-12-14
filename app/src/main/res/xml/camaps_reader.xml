@@ -3,8 +3,10 @@
   CamapsReader: READ-ONLY except the opt-in BolusTab (one tap on the Bolus tab, no gestures) and the opt-in CarbFill
   (after your tap on an amount: Bolus tab, the Carbs field, the Carbohydrates box text, at most 4 Backs; never Confirm or Deliver). Only CamAPS FX's packages, only window/content/click/text-changed
   events (text-changed: the sensor pairing code as it is typed), window content readable, and
-  nothing else: no gesture or key-filter capability,
+  nothing else: no key-filter capability,
   no touch exploration, no magnification, no fingerprint gestures.
+  canPerformGestures: only CamapsNav, for the opt-in ChartRefresh, and only on the landscape chart's canvas (a swipe
+  towards now, a two-finger zoom in) so the chart reader can see the latest basal. CI counts it.
   canTakeScreenshot: only while CamAPS's landscape chart is on screen, to read the basal line
   (ChartParser). The image stays in memory and is dropped after parsing; nothing is saved.
 -->
@@ -15,6 +17,6 @@
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
-    android:canPerformGestures="false"
+    android:canPerformGestures="true"
     android:canTakeScreenshot="true"
     android:notificationTimeout="500" />

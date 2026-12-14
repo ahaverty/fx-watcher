@@ -123,6 +123,32 @@ public class CarbFillTest {
     }
 
     @Test
+    public void theSideMenuIsKnownEvenWhenScrolled() {
+        // the whole menu (CamAPS 192, 14 Oct 2026 dump)
+        assertEquals(CarbFill.Screen.DRAWER, CarbFill.classify(t("Close options", "CamAPS FX", "CamAPS FX logo", "Add meal",
+                "Alerts", "Share", "Statistics", "YpsoPump", "10253974", "Active insulin", "0.9 U", "Since refill", "9h 20min",
+                "Info", "Settings", "About"), false));
+        // the same menu before its lower rows were drawn: no Settings (used to be "a screen I don't know")
+        assertEquals(CarbFill.Screen.DRAWER, CarbFill.classify(t("Close options", "CamAPS FX", "CamAPS FX logo", "Add meal",
+                "Alerts", "Share", "Statistics", "YpsoPump", "10253974", "Active insulin", "1.0 U", "Info"), false));
+        // scrolled down a little: Add meal and the header are out of view
+        assertEquals(CarbFill.Screen.DRAWER, CarbFill.classify(t("Statistics", "YpsoPump", "Active insulin", "0.9 U",
+                "Since refill", "9h 20min", "Dexcom G7", "Info", "Settings", "About"), false));
+        // the Add meal page is not the menu
+        assertEquals(CarbFill.Screen.ADD_MEAL, CarbFill.classify(t("Navigate up", "Add meal", "Help", "1", "g CHO",
+                "Meal or snack", "Hypoglycaemia treatment", "Slowly absorbed meal", "Continue", "Next"), true));
+    }
+
+    @Test
+    public void menuScrollIsOnlyBackwardsAndOnlyOnce() throws Exception {
+        String src = new String(Files.readAllBytes(new File("src/main/java/studio/alans/fxwatcher/CarbFill.java").toPath()), StandardCharsets.UTF_8);
+        assertFalse(src.contains("ACTION_SCROLL"));
+        assertTrue(src.contains("r.menuScrolls < 1"));
+        String nav = new String(Files.readAllBytes(new File("src/main/java/studio/alans/fxwatcher/CamapsNav.java").toPath()), StandardCharsets.UTF_8);
+        assertFalse(nav.contains("ACTION_SCROLL_FORWARD"));
+    }
+
+    @Test
     public void screensAreToldApart() {
         assertEquals(CarbFill.Screen.HOME, CarbFill.classify(t("Auto mode", "On", "Boost"), false));
         assertEquals(CarbFill.Screen.CALCULATOR, CarbFill.classify(t("Meal size", "Glucose", "Carbs", "g CHO", "---", "Total Units", "Deliver"), false));

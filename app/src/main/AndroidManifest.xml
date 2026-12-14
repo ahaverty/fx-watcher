@@ -39,6 +39,8 @@
         <package android:name="com.garmin.android.apps.connectmobile" />
         <package android:name="com.google.android.wearable.app" />
         <package android:name="com.samsung.android.app.watchmanager" />
+        <!-- Meal Log: ChartRefresh goes back to it after reading CamAPS's chart. -->
+        <package android:name="studio.alans.meallog" />
         <!-- Apps that listen for the optional bolus broadcast. -->
         <intent>
             <action android:name="studio.alans.fxwatcher.action.BOLUS" />
@@ -106,6 +108,15 @@
             android:permission="studio.alans.fxwatcher.permission.RECEIVE_BOLUS">
             <intent-filter>
                 <action android:name="studio.alans.fxwatcher.action.OPEN_BOLUS_TAB" />
+            </intent-filter>
+        </receiver>
+        <!-- Opt-in: Meal Log asks for fresh chart basal and active insulin before a plan (ChartRefresh). -->
+        <receiver
+            android:name=".ChartRefresh"
+            android:exported="true"
+            android:permission="studio.alans.fxwatcher.permission.RECEIVE_BOLUS">
+            <intent-filter>
+                <action android:name="studio.alans.fxwatcher.action.REFRESH_CHART" />
             </intent-filter>
         </receiver>
         <receiver

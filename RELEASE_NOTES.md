@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.23.0:** Fresh insulin data for Meal Log's planner. With **Settings > Connections > Read CamAPS's chart when Meal Log plans a meal** on (off by default), a plan whose insulin data is over 12 min old makes FX Watcher open CamAPS for about 15 s: the landscape chart (it swipes or zooms the chart if the latest time isn't readable), then the side menu for active insulin, then back to Meal Log. Navigation only: it stops untouched on the calculator, any box, a delivery or a screen it doesn't know. Also: Carbs for CamAPS no longer gives up on Add meal when the side menu is scrolled down a little; it scrolls the menu back to the top first.
+
 **New in v3.22.0:** The new **Calm glucose** run data field on the Garmin watch gets each reading pushed the moment CamAPS has it, the same way the Calm face does. Nothing changes if the field is not installed.
 
 **New in v3.21.0:** Home Assistant keeps hearing FX Watcher when its cloud address goes down. Settings > Connections has an optional **home network** webhook address (for example `http://192.168.0.200:8123/api/webhook/<id>`). It is tried first with a short timeout, so at home a Nabu Casa outage no longer cuts Home Assistant off; away from home it falls back to the main address. Nothing else changed.
