@@ -578,7 +578,8 @@ public class CamapsReader extends AccessibilityService {
             SharedPreferences p = Store.p(this);
             String last = p.getString(Store.RD_IOB, "");
             int at = last.lastIndexOf('@');
-            if (at > 0 && last.substring(0, at).equals(key)
+            // (a chart refresh for Meal Log always sends, so the planner sees a reading newer than its request)
+            if (at > 0 && last.substring(0, at).equals(key) && !ChartRefresh.active()
                     && now - Long.parseLong(last.substring(at + 1)) < 300_000L) return;
             p.edit().putString(Store.RD_IOB, key + "@" + now).apply();
             Nudges.iobSeen(this, iob, now);
