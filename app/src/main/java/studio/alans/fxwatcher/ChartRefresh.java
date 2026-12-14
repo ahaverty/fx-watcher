@@ -184,14 +184,18 @@ public final class ChartRefresh extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         if (!ACTION.equals(i.getAction())) return;
+        start(c, i.getIntExtra("max_age_min", 12), i.getStringExtra("reason"));
+    }
+
+    /** A request (Meal Log's broadcast, or adb's DebugReceiver test). Same checks either way. */
+    static void start(Context c, int maxAgeMin, String reason) {
         Context app = c.getApplicationContext();
         long now = System.currentTimeMillis();
-        int maxAge = Math.max(2, Math.min(120, i.getIntExtra("max_age_min", 12)));
-        String reason = i.getStringExtra("reason");
+        int maxAge = Math.max(0, Math.min(120, maxAgeMin));
         android.content.SharedPreferences p = Store.p(app);
         long chartThrough = p.getLong(Store.CHART_THROUGH, 0);
         long iobAt = iobAt(p.getString(Store.RD_IOB, ""));
-        if (fresh(chartThrough, iobAt, now, maxAge * 60_000L)) {
+        if (maxAge > 0 && fresh(chartThrough, iobAt, now, maxAge * 60_000L)) {
             reply(app, true, false, null);
             return;
         }

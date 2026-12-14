@@ -32,6 +32,7 @@ import java.util.Arrays;
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --ez treat_early_test true   (what the Treat early heads-up looks like; nothing saved or sent)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es sensor_sim "Pairing code|8538"   (what SensorSwap makes of these texts, app log only, nothing saved or sent)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --ei quiet 30   (quiet event for 30 min; --es cmd quiet_end ends it)
+ *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd chart_refresh   (a chart refresh now, as Meal Log asks, ignoring freshness; only if turned on in Settings)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd log_dump  (the app's event log to logcat, tag FXWatcherLog)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es overlay working|done|stopped|off   (Carbs for CamAPS edge line, look only)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es dup_sim 46,6.6 --ei ago 2   (duplicate guard: a test bolus 2 min ago; open CamAPS's calculator, type 46 g, never Deliver)
@@ -137,6 +138,7 @@ public class DebugReceiver extends BroadcastReceiver {
                 case "bolus_check": BolusWatch.check(c); break;
                 case "quiet_end": Quiet.end(c, "over adb"); break;
                 case "dup_clear": DupGuards.clearTests(c); break;
+                case "chart_refresh": ChartRefresh.start(c, 0, "adb test"); break;
                 case "log_dump":
                     for (String l : Store.p(c).getString(Store.LOG, "").split("\n")) android.util.Log.i("FXWatcherLog", l);
                     break;
