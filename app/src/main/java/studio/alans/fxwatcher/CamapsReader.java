@@ -14,6 +14,7 @@ import android.view.Display;
 import android.view.Surface;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 
 import org.json.JSONObject;
 
@@ -633,17 +634,48 @@ public class CamapsReader extends AccessibilityService {
         if (d == null || d.getRotation() == Surface.ROTATION_0 || d.getRotation() == Surface.ROTATION_180) return;
         Rect bounds = chartBounds();
         if (bounds == null) return;
+        // Android 14+: CamAPS's window alone, so a floating video (or our own line) over the chart isn't in the picture
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && now >= windowShotOffUntil) {
+            AccessibilityNodeInfo root = camapsWindow();
+            AccessibilityWindowInfo win = root == null ? null : root.getWindow();
+            if (win != null) {
+                Rect at = new Rect();
+                win.getBoundsInScreen(at);
+                Rect inWindow = new Rect(bounds);
+                inWindow.offset(-at.left, -at.top);
+                shooting = true;
+                lastShot = now;
+                takeScreenshotOfWindow(win.getId(), chartWork, chartShotDone(inWindow, true));
+                return;
+            }
+        }
         if (WorkingOverlay.hideForShot()) {          // our own line must not be in the picture
             main.postDelayed(chartShot, 150);
             return;
         }
         shooting = true;
         lastShot = now;
-        takeScreenshot(Display.DEFAULT_DISPLAY, chartWork, new TakeScreenshotCallback() {
+        takeScreenshot(Display.DEFAULT_DISPLAY, chartWork, chartShotDone(bounds, false));
+    }
+
+    /** A window picture that can't be had: the whole screen instead, for this long. */
+    private static final long WINDOW_SHOT_OFF_MS = 60_000;
+    private volatile long windowShotOffUntil;
+
+    private void wholeScreenInstead(String why) {
+        Log.w(TAG, "chart window picture: " + why + ", using the whole screen");
+        windowShotOffUntil = System.currentTimeMillis() + WINDOW_SHOT_OFF_MS;
+        main.postDelayed(chartShot, 400);
+    }
+
+    /** Parses the picture. bounds: the chart in the picture; window: it is CamAPS's window, not the whole screen. */
+    @android.annotation.TargetApi(Build.VERSION_CODES.R)
+    private TakeScreenshotCallback chartShotDone(Rect bounds, boolean window) {
+        return new TakeScreenshotCallback() {
             @Override
             public void onSuccess(ScreenshotResult shot) {
                 long at = System.currentTimeMillis();
-                WorkingOverlay.afterShot();
+                if (!window) WorkingOverlay.afterShot();
                 HardwareBuffer hb = shot.getHardwareBuffer();
                 try {
                     Bitmap hw = Bitmap.wrapHardwareBuffer(hb, shot.getColorSpace());
@@ -654,6 +686,10 @@ public class CamapsReader extends AccessibilityService {
                     if (!c.intersect(0, 0, sw.getWidth(), sw.getHeight()) || c.width() < bounds.width() * 0.9) {
                         String size = sw.getWidth() + "x" + sw.getHeight();
                         sw.recycle();
+                        if (window) {
+                            wholeScreenInstead(size + ", chart at " + bounds);
+                            return;
+                        }
                         chartLog("Chart not read: screenshot " + size + ", chart at " + bounds);
                         return;
                     }
@@ -679,10 +715,14 @@ public class CamapsReader extends AccessibilityService {
             @Override
             public void onFailure(int code) {
                 shooting = false;
+                if (window) {
+                    wholeScreenInstead("failed, " + code);
+                    return;
+                }
                 WorkingOverlay.afterShot();
                 Log.w(TAG, "chart screenshot failed: " + code);
             }
-        });
+        };
     }
 
     /** ChartRefresh: look at the chart soon (when the canvas sent no event). */

@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.23.3:** On Android 14 and later the chart reader takes a picture of CamAPS's window alone instead of the whole screen, so a floating video over the chart no longer stops it.
+
 **New in v3.23.2:** The chart read before a meal plan now works however CamAPS was left: chart scrolled back, zoomed far out or far in, side menu open or scrolled down. CamAPS closes the chart by itself after a few seconds, so instead of swiping FX Watcher closes it and opens it again, which brings it back to now; a chart zoomed too far is pinched to about 5 to 6 hours and stays that way. With the phone held sideways it reads the chart only, because CamAPS won't leave the chart for the side menu.
 
 **New in v3.23.1:** Fixes the chart read before a meal plan: it took CamAPS's home screen for the chart, waited there and gave up. The chart reader also no longer trips over the blue axis title beside the numbers, which made it skip the chart at some scales. It also shows the same coloured line as Carbs for CamAPS while it works (red: hands off, with what it is doing; green: done; amber: it couldn't read everything).
