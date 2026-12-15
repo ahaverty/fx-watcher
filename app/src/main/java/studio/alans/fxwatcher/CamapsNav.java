@@ -14,8 +14,8 @@ import java.util.List;
  *
  *  - {@link ChartRefresh} (Settings > Connections, off by default): taps "Rotate screen" to open and close
  *    the landscape chart, taps the toolbar's menu button and "Close options" to open and close the side menu
- *    (it shows Active insulin), dismisses CamAPS's "Help" tip, and on the chart canvas only swipes towards
- *    now or spreads two fingers to zoom in, so the chart reader can see the latest basal.
+ *    (it shows Active insulin), scrolls that menu to the top if Active insulin is out of view, dismisses
+ *    CamAPS's "Help" tip, and on the chart canvas only pinches to a zoom the chart reader can read.
  *  - {@link CarbFill}'s Add meal step: scrolls the side menu back to the top when Add meal has scrolled out
  *    of view.
  *
@@ -103,29 +103,20 @@ final class CamapsNav {
 
     // ---- gestures: the chart canvas only ----
 
-    /** Drags the chart from right to left (later times come into view). */
-    static boolean swipeTowardsNow(AccessibilityService svc, Rect chart) {
-        if (chart == null || chart.width() < 200) return false;
-        int y = chart.centerY();
-        Path p = new Path();
-        p.moveTo(chart.left + chart.width() * 0.80f, y);
-        p.lineTo(chart.left + chart.width() * 0.20f, y);
-        return gesture(svc, new GestureDescription.Builder()
-                .addStroke(new GestureDescription.StrokeDescription(p, 0, 350)).build());
-    }
-
-    /** Two fingers apart from the middle of the chart, sideways (zooms the time axis in). */
-    static boolean zoomIn(AccessibilityService svc, Rect chart) {
+    /** Two fingers on the middle of the chart, sideways: apart for factor over 1 (zooms in), together for under 1. */
+    static boolean zoom(AccessibilityService svc, Rect chart, double factor) {
         if (chart == null || chart.width() < 200) return false;
         float cx = chart.exactCenterX(), y = chart.exactCenterY(), w = chart.width();
+        float from = factor >= 1 ? 0.045f : 0.40f;
+        float to = (float) Math.max(0.045, Math.min(0.40, from * factor));
         Path a = new Path(), b = new Path();
-        a.moveTo(cx - w * 0.06f, y);
-        a.lineTo(cx - w * 0.30f, y);
-        b.moveTo(cx + w * 0.06f, y);
-        b.lineTo(cx + w * 0.30f, y);
+        a.moveTo(cx - w * from, y);
+        a.lineTo(cx - w * to, y);
+        b.moveTo(cx + w * from, y);
+        b.lineTo(cx + w * to, y);
         return gesture(svc, new GestureDescription.Builder()
-                .addStroke(new GestureDescription.StrokeDescription(a, 0, 400))
-                .addStroke(new GestureDescription.StrokeDescription(b, 0, 400)).build());
+                .addStroke(new GestureDescription.StrokeDescription(a, 0, 350))
+                .addStroke(new GestureDescription.StrokeDescription(b, 0, 350)).build());
     }
 
     /** The one gesture call in this file. */

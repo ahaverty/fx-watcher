@@ -1205,6 +1205,24 @@ final class CarbFill {
         return clickableUp(byText(all, "Add meal"));
     }
 
+    /** adb test: with the side menu open, what the Add meal step would find, before and after its scroll. Taps nothing. */
+    static void menuCheck(Context c) {
+        CamapsReader svc = CamapsReader.instance;
+        AccessibilityNodeInfo root = svc == null ? null : svc.camapsWindow();
+        if (root == null || active()) {
+            Store.logCam(c, "Menu check: CamAPS isn't in front");
+            return;
+        }
+        boolean before = addMealItem(root) != null;
+        int moved = before ? 0 : CamapsNav.scrollMenuTop(root);
+        Screen s = classify(visibleTexts(root), false);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            AccessibilityNodeInfo later = svc.camapsWindow();
+            Store.logCam(c, "Menu check: screen " + s + ", Add meal " + (before ? "in view" : "out of view, " + moved + " scrolls, now "
+                    + (later != null && addMealItem(later) != null ? "in view" : "STILL OUT OF VIEW")));
+        }, 700);
+    }
+
     /** The toolbar's menu button: the leftmost clickable node in the top-left corner of CamAPS's window. */
     static AccessibilityNodeInfo menuButton(AccessibilityNodeInfo root) {
         List<AccessibilityNodeInfo> all = new ArrayList<>();

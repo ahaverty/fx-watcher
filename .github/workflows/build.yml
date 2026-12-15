@@ -56,8 +56,8 @@ jobs:
             exit 1
           fi
           # Opt-in 3: CamapsNav (ChartRefresh, CarbFill's menu scroll) navigates only: one click on the labels in
-          # TAPPABLE or the menu button, one backward scroll on the side menu's list, one gesture call (a swipe or a
-          # zoom on the chart canvas). No text, no paste, no long press, no global action, no Deliver/Confirm/Cancel.
+          # TAPPABLE or the menu button, one backward scroll on the side menu's list, one gesture call (a pinch
+          # on the chart canvas). No text, no paste, no long press, no global action, no Deliver/Confirm/Cancel.
           n=app/src/main/java/studio/alans/fxwatcher/CamapsNav.java
           if grep -nE "ACTION_SET_TEXT|ACTION_PASTE|ACTION_LONG_CLICK|ACTION_SCROLL_FORWARD|performGlobalAction|Deliver|Confirm|Cancel|Continue|\"Next\"" "$n" \
               || [ "$(grep -c 'performAction(' "$n")" != 2 ] \
@@ -65,7 +65,7 @@ jobs:
               || [ "$(grep -c 'performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)' "$n")" != 1 ] \
               || [ "$(grep -c 'dispatchGesture(' "$n")" != 1 ] \
               || ! grep -q 'TAPPABLE = {"Rotate screen", "Close options", "Acknowledge and dismiss"}' "$n"; then
-            echo "::error::CamapsNav may only tap its TAPPABLE labels or the menu button, scroll the menu up, and swipe or zoom the chart."
+            echo "::error::CamapsNav may only tap its TAPPABLE labels or the menu button, scroll the menu up, and zoom the chart."
             exit 1
           fi
           # The reader config may ask for gestures (CamapsNav) and screenshots, nothing else that acts.

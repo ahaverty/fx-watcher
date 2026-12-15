@@ -622,8 +622,10 @@ public class CamapsReader extends AccessibilityService {
     private void chartShot() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || shooting) return;
         long now = System.currentTimeMillis();
-        if (now - lastShot < 5000) {
-            main.postDelayed(chartShot, 5000 - (now - lastShot));
+        // a refresh reopens the chart for a second look, and CamAPS closes it again after 2-3 s: no 5 s pause then
+        long gap = ChartRefresh.active() ? 1000 : 5000;
+        if (now - lastShot < gap) {
+            main.postDelayed(chartShot, gap - (now - lastShot));
             return;
         }
         DisplayManager dm = getSystemService(DisplayManager.class);
@@ -661,10 +663,10 @@ public class CamapsReader extends AccessibilityService {
                     ChartParser.Result r = ChartParser.parse(px, c.width(), c.height(), at, java.time.ZoneId.systemDefault());
                     ChartBasal.handle(CamapsReader.this, r, at);
                     if (r.right > Store.p(CamapsReader.this).getLong(Store.CHART_THROUGH, 0)) Store.p(CamapsReader.this).edit().putLong(Store.CHART_THROUGH, r.right).apply();
-                    ChartRefresh.chartRead(r.right, at);
+                    ChartRefresh.chartRead(r.right, at, r.pxPerMin * 60);
                     chartLog(null);
                 } catch (ChartParser.Fail f) {
-                    ChartRefresh.chartFailed(f.getMessage());
+                    ChartRefresh.chartFailed(f.getMessage(), at);
                     chartLog("Chart not read: " + f.getMessage());
                 } catch (Exception ex) {
                     Log.w(TAG, "chart", ex);
@@ -683,7 +685,7 @@ public class CamapsReader extends AccessibilityService {
         });
     }
 
-    /** ChartRefresh: look at the chart soon (after a swipe or zoom the canvas sends no event). */
+    /** ChartRefresh: look at the chart soon (when the canvas sent no event). */
     void requestChartShot() {
         main.removeCallbacks(chartShot);
         main.postDelayed(chartShot, 1500);
