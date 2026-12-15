@@ -19,8 +19,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * A thin coloured line along the top and bottom of the screen while Carbs for CamAPS is tapping
- * through CamAPS, so you can tell at a glance whether to keep your hands off (red, pulsing) or
+ * A thin coloured line along the top and bottom of the screen while Carbs for CamAPS or the chart
+ * refresh is tapping through CamAPS, so you can tell at a glance whether to keep your hands off (red, pulsing) or
  * take over (green: your turn; amber: it stopped). No notification.
  *
  * Two small strips, never one full-screen window, and both are not touchable and not focusable:
@@ -48,7 +48,7 @@ final class WorkingOverlay {
     private static final Runnable watch = new Runnable() {
         @Override public void run() {
             // the run ended without telling us (deadline passed between screens): don't leave "hands off" up
-            if (state == State.WORKING && !CarbFill.active() && System.currentTimeMillis() > previewUntil) {
+            if (state == State.WORKING && !CarbFill.active() && !ChartRefresh.active() && System.currentTimeMillis() > previewUntil) {
                 remove();
                 return;
             }
@@ -88,10 +88,38 @@ final class WorkingOverlay {
         main.post(WorkingOverlay::remove);
     }
 
+    private static final Runnable unhide = () -> visible(View.VISIBLE);
+
+    /**
+     * Main thread. Takes the lines off screen so a chart screenshot doesn't have them in it. True if they were
+     * showing: wait a frame or two before the shot. They come back on {@link #afterShot} or by themselves.
+     */
+    static boolean hideForShot() {
+        if (top == null || top.getVisibility() != View.VISIBLE) return false;
+        visible(View.INVISIBLE);
+        main.removeCallbacks(unhide);
+        main.postDelayed(unhide, 1_500L);
+        return true;
+    }
+
+    /** The screenshot is taken: show the lines again. Any thread. */
+    static void afterShot() {
+        main.post(unhide);
+    }
+
+    private static void visible(int v) {
+        if (top != null) top.setVisibility(v);
+        if (bottom != null) bottom.setVisibility(v);
+    }
+
     private static void set(State s, String text) {
         main.removeCallbacks(hideRun);
         main.removeCallbacks(watch);
-        if (top == null && !add()) return;
+        if (top == null) {
+            if (!add()) return;
+        } else {
+            place();
+        }
         state = s;
         int colour = s == State.WORKING ? RED : s == State.DONE ? GREEN : AMBER;
         top.findViewWithTag("line").setBackgroundColor(colour);
@@ -135,6 +163,16 @@ final class WorkingOverlay {
             remove();
             return false;
         }
+    }
+
+    /** The bars sit elsewhere once CamAPS has turned the screen. */
+    private static void place() {
+        try {
+            WindowManager wm = app.getSystemService(WindowManager.class);
+            int[] bars = bars(wm);
+            wm.updateViewLayout(top, params(Gravity.TOP, bars[0]));
+            wm.updateViewLayout(bottom, params(Gravity.BOTTOM, bars[1]));
+        } catch (Exception ignored) { }
     }
 
     private static void remove() {

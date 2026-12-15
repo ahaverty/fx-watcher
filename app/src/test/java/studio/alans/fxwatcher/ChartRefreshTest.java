@@ -30,6 +30,10 @@ public class ChartRefreshTest {
     @Test
     public void screensAreToldApart() {
         assertEquals(Screen.HOME, ChartRefresh.classify(HOME));
+        assertEquals("home as it was on 15 Dec 2026: Dexcom logo and Rotate screen too", Screen.HOME,
+                ChartRefresh.classify(t("Open options", "CamAPS FX", "Home", "Bolus calculator", "Calibration",
+                        "CGM data by Dexcom", "Help", "7.5", "mmol/L", "Glucose stable. Glucose in range", "Target",
+                        "Rotate screen", "Boost", "Ease-off", "Auto mode", "On")));
         assertEquals(Screen.CHART, ChartRefresh.classify(CHART));
         assertEquals(Screen.DRAWER, ChartRefresh.classify(MENU));
         assertEquals(Screen.DRAWER, ChartRefresh.classify(t("Statistics", "Active insulin", "0.9 U", "Since refill", "Settings")));

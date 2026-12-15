@@ -132,7 +132,7 @@ public class ChartParserTest {
         ChartParser.Result r = parse(1, "2026-10-12 23:56:24");
         assertEquals(Arrays.asList(22 * 60, 23 * 60, 0), r.labels);
         assertEquals(Arrays.asList(LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 13)), r.dates);
-        assertEquals(Arrays.asList(6, 1), r.yLabels);
+        assertEquals(Arrays.asList(6, 5, 4, 3, 2, 1), r.yLabels);
         assertTrue("now line at the clock", Math.abs(r.now - at("2026-10-12 23:56:24")) < 60_000L);
         assertTrue("nothing after now", r.right <= at("2026-10-12 23:56:24"));
         for (ChartParser.Step s : r.steps) assertTrue(s.end <= r.right);
@@ -146,6 +146,16 @@ public class ChartParserTest {
         for (ChartParser.Step s : r.steps) if (s.start <= x && x < s.end) return s.rate;
         fail("no step at " + t);
         return -1;
+    }
+
+    /** 15 Dec 2026: at this scale the blue axis title sits level with all but one number. Plot blanked, line drawn at 1 U/h. */
+    @Test
+    public void axisTitleBesideTheNumbers() throws Exception {
+        ChartParser.Result r = parse(8, "2026-12-15 10:00:01");
+        assertEquals(Arrays.asList(5, 4, 3, 2, 1), r.yLabels);
+        assertEquals(Arrays.asList(LocalDate.of(2026, 12, 15)), r.dates);
+        assertTrue(Math.abs(r.now - at("2026-12-15 10:00:01")) < 60_000L);
+        assertEquals(1.0, steps(r, "2026-12-15 08:00"), 0.03);
     }
 
     @Test

@@ -61,9 +61,12 @@ public final class ChartRefresh extends BroadcastReceiver {
 
     // ---- pure ----
 
-    /** Which CamAPS screen this is, from everything visible. BLOCKED wins over everything. */
+    /**
+     * Which CamAPS screen this is, from everything visible. BLOCKED wins over everything. Home also has "Rotate
+     * screen" and the Dexcom logo (15 Dec 2026: home was taken for the chart), so home is told by what only it has.
+     */
     static Screen classify(List<String> texts) {
-        boolean chartBtn = false, dexcom = false, auto = false, closeOpts = false, addMeal = false, alerts = false;
+        boolean chartBtn = false, dexcom = false, home = false, closeOpts = false, addMeal = false, alerts = false;
         boolean settings = false, activeIns = false, sinceRefill = false, help = false, ack = false;
         for (String raw : texts) {
             String l = raw.trim().toLowerCase(Locale.UK);
@@ -74,7 +77,7 @@ public final class ChartRefresh extends BroadcastReceiver {
                     || l.endsWith(" duration") || l.endsWith(" start")) return Screen.BLOCKED;
             if (l.equals("rotate screen")) chartBtn = true;
             if (l.equals("cgm data by dexcom")) dexcom = true;
-            if (l.equals("auto mode")) auto = true;
+            if (l.equals("auto mode") || l.equals("bolus calculator") || l.equals("ease-off") || l.equals("open options")) home = true;
             if (l.equals("close options")) closeOpts = true;
             if (l.equals("add meal")) addMeal = true;
             if (l.equals("alerts")) alerts = true;
@@ -87,8 +90,8 @@ public final class ChartRefresh extends BroadcastReceiver {
         if (help && ack) return Screen.HELP;
         if (ack) return Screen.BLOCKED;          // some other popup: not ours to dismiss
         if (closeOpts || (addMeal && alerts) || (alerts && settings) || (activeIns && sinceRefill)) return Screen.DRAWER;
+        if (home) return Screen.HOME;
         if (chartBtn && dexcom) return Screen.CHART;
-        if (auto) return Screen.HOME;
         return Screen.UNKNOWN;
     }
 
@@ -130,6 +133,15 @@ public final class ChartRefresh extends BroadcastReceiver {
         }
     }
 
+    /** The short label on the coloured line while a run is on. */
+    static String label(Phase ph) {
+        switch (ph) {
+            case OPEN: return "Opening CamAPS's chart · hands off";
+            case CHART: return "Reading the chart · hands off";
+            default: return "Reading active insulin · hands off";
+        }
+    }
+
     /** Both the chart basal and active insulin were read within maxAgeMs. */
     static boolean fresh(long chartThrough, long iobAt, long now, long maxAgeMs) {
         return chartThrough > 0 && iobAt > 0 && now - chartThrough <= maxAgeMs && now - iobAt <= maxAgeMs;
@@ -155,7 +167,7 @@ public final class ChartRefresh extends BroadcastReceiver {
     private static final class Run {
         final long started = System.currentTimeMillis();
         final String reason;
-        Phase phase = Phase.OPEN;
+        Phase phase = Phase.OPEN, shown = Phase.OPEN;
         volatile Read read = Read.NONE;
         int swipes, zooms, same, steps;
         Act last;
@@ -212,10 +224,12 @@ public final class ChartRefresh extends BroadcastReceiver {
         Store.logCam(app, "Chart refresh: opening CamAPS" + (reason == null ? "" : " (" + reason + ")")
                 + "; chart read " + (chartThrough > 0 ? Store.ago(chartThrough, now) : "never")
                 + ", active insulin " + (iobAt > 0 ? Store.ago(iobAt, now) : "never"));
+        WorkingOverlay.working(app, label(r.phase));
         try {
             app.startActivity(cam);
         } catch (Exception e) {
             run = null;
+            WorkingOverlay.hide();
             reply(app, false, false, "couldn't open CamAPS");
             return;
         }
@@ -281,6 +295,10 @@ public final class ChartRefresh extends BroadcastReceiver {
             if (s == Screen.CHART && r.phase == Phase.CHART && r.read == Read.NONE && now - r.shotAsked > 6_000) {
                 r.shotAsked = now;
                 svc.requestChartShot();
+            }
+            if (r.phase != r.shown) {
+                r.shown = r.phase;
+                WorkingOverlay.working(c, label(r.phase));
             }
             if (now - r.lastAt < STEP_GAP_MS) return;
             Act a = decide(s, r.phase, r.read, r.swipes, r.zooms,
@@ -370,6 +388,8 @@ public final class ChartRefresh extends BroadcastReceiver {
         if (!ok && root != null) Store.logCam(c, "Chart refresh: the screen was:" + CarbFill.dump(root));
         Store.logCam(c, ok ? "Chart refresh: done in " + took + " s (chart " + r.read + ")"
                 : "Chart refresh: stopped after " + took + " s, " + problem);
+        boolean all = ok && r.read == Read.LATEST;
+        WorkingOverlay.finished(c, all, all ? "Got it · back to your plan" : "Couldn't read it all · plan carries on");
         Intent back = c.getPackageManager().getLaunchIntentForPackage(MEAL_LOG);
         if (back != null) {
             back.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);

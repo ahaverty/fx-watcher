@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.23.1:** Fixes the chart read before a meal plan: it took CamAPS's home screen for the chart, waited there and gave up. The chart reader also no longer trips over the blue axis title beside the numbers, which made it skip the chart at some scales. It also shows the same coloured line as Carbs for CamAPS while it works (red: hands off, with what it is doing; green: done; amber: it couldn't read everything).
+
 **New in v3.23.0:** Fresh insulin data for Meal Log's planner. With **Settings > Connections > Read CamAPS's chart when Meal Log plans a meal** on (off by default), a plan whose insulin data is over 12 min old makes FX Watcher open CamAPS for about 15 s: the landscape chart (it swipes or zooms the chart if the latest time isn't readable), then the side menu for active insulin, then back to Meal Log. Navigation only: it stops untouched on the calculator, any box, a delivery or a screen it doesn't know. Also: Carbs for CamAPS no longer gives up on Add meal when the side menu is scrolled down a little; it scrolls the menu back to the top first.
 
 **New in v3.22.0:** The new **Calm glucose** run data field on the Garmin watch gets each reading pushed the moment CamAPS has it, the same way the Calm face does. Nothing changes if the field is not installed.

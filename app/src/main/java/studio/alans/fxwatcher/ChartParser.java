@@ -266,14 +266,24 @@ final class ChartParser {
         for (int[] t : tg) maj.add((t[0] + t[1]) / 2.0);
         if (maj.size() < 2) throw new Fail("too few major ticks");
         double sp = (maj.get(maj.size() - 1) - maj.get(0)) / (maj.size() - 1);
+        // the blue "insulin infusion (U/h)" title runs up beside the numbers: take it out first, or every label
+        // level with a letter is unreadable (15 Dec 2026: only 1 of 5 could be read)
+        int[] noTitle = px.clone();
+        for (int y = top; y <= bot; y++) {
+            for (int x = 0; x < lx - mx; x++) {
+                int c = px[y * w + x];
+                if ((c & 0xff) - ((c >> 16) & 0xff) > 30) noTitle[y * w + x] = 0xffffffff;
+            }
+        }
+        Img Y = new Img(noTitle, w, h);
         List<double[]> ylab = new ArrayList<>();
         for (double yc : maj) {
             int y0 = Math.max(0, (int) (yc - sp * 0.45)), y1 = Math.min(h, (int) (yc + sp * 0.45));
-            List<int[]> B = bands(I, 0, lx - mx - 1, y0, y1);
+            List<int[]> B = bands(Y, 0, lx - mx - 1, y0, y1);
             if (B.size() != 1) continue;
-            List<List<int[]>> W = words(I, 0, lx - mx - 1, B.get(0)[0], B.get(0)[1], 1.0);
+            List<List<int[]>> W = words(Y, 0, lx - mx - 1, B.get(0)[0], B.get(0)[1], 1.0);
             if (W.size() != 1) continue;
-            String s = read(I, W.get(0), B.get(0)[0], B.get(0)[1]);
+            String s = read(Y, W.get(0), B.get(0)[0], B.get(0)[1]);
             if (s != null && digits(s)) ylab.add(new double[]{yc, Integer.parseInt(s)});
         }
         if (ylab.size() < 2) throw new Fail("y labels unreadable");

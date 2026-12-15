@@ -631,12 +631,17 @@ public class CamapsReader extends AccessibilityService {
         if (d == null || d.getRotation() == Surface.ROTATION_0 || d.getRotation() == Surface.ROTATION_180) return;
         Rect bounds = chartBounds();
         if (bounds == null) return;
+        if (WorkingOverlay.hideForShot()) {          // our own line must not be in the picture
+            main.postDelayed(chartShot, 150);
+            return;
+        }
         shooting = true;
         lastShot = now;
         takeScreenshot(Display.DEFAULT_DISPLAY, chartWork, new TakeScreenshotCallback() {
             @Override
             public void onSuccess(ScreenshotResult shot) {
                 long at = System.currentTimeMillis();
+                WorkingOverlay.afterShot();
                 HardwareBuffer hb = shot.getHardwareBuffer();
                 try {
                     Bitmap hw = Bitmap.wrapHardwareBuffer(hb, shot.getColorSpace());
@@ -672,6 +677,7 @@ public class CamapsReader extends AccessibilityService {
             @Override
             public void onFailure(int code) {
                 shooting = false;
+                WorkingOverlay.afterShot();
                 Log.w(TAG, "chart screenshot failed: " + code);
             }
         });
