@@ -123,6 +123,16 @@ final class CalmState {
         return true;
     }
 
+    /**
+     * The early low warning stays active until its rule has been quiet for 15 min, so it doesn't buzz twice. That is
+     * right for the buzz, but the word must not say "Low soon" while glucose is clearly climbing (15 Dec 2026):
+     * back at 5.0 or more and rising on the glance's 15 min fit. Display only: the warning's own state, its
+     * cooldown and every alert are untouched, and a flat or unknown trend keeps the word.
+     */
+    static boolean recovered(Input in, boolean stale, GlanceStatus.Result g) {
+        return !stale && in.glucose >= GlanceStatus.LOW_SIDE && "rising".equals(g.trend) && !g.loud();
+    }
+
     static boolean flatOrFalling(double slope) {
         return !Double.isNaN(slope) && slope <= NudgeRules.TREND_DELTA / 15.0 + 1e-9;
     }
@@ -209,7 +219,7 @@ final class CalmState {
         // co-pilot's own glance from Home Assistant while it is fresh. The word says what the glance says.
         boolean server = !r.stale && in.serverAt > 0 && in.now - in.serverAt <= SERVER_FRESH && in.now >= in.serverAt - MIN
                 && (GlanceStatus.ACT.equals(in.serverLevel) || GlanceStatus.URGENT.equals(in.serverLevel));
-        if (in.lowSoon || (!r.stale && g.loud()) || server) {
+        if ((in.lowSoon && !recovered(in, r.stale, g)) || (!r.stale && g.loud()) || server) {
             boolean fastFromHigh = g.loud() && "Falling fast".equals(g.label) && in.glucose >= GlanceStatus.SOON_BELOW;
             set(r, LOW_SOON, fastFromHigh ? "Falling fast, check again in 10 min" : "Low coming: take 10 g");
             if (!r.stale && g.loud()) r.word = g.label;

@@ -223,6 +223,36 @@ public class CalmStateTest {
         assertTrue(r.text, r.text.contains("take 10 g"));
     }
 
+    /** Readings 5 min apart, the last one at NOW. */
+    private static List<double[]> readings(double... v) {
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < v.length; i++) out.add(new double[]{NOW - (v.length - 1 - i) * 5 * MIN, v[i]});
+        return out;
+    }
+
+    @Test
+    public void anEarlierLowWarningStopsShowingOnceGlucoseIsClimbing() {
+        // the warning went out at the bottom of a quick fall and is still inside its 15 quiet minutes
+        CalmState.Input in = input(readings(7.5, 6.9, 5.9, 5.7, 6.0, 6.5, 7.6));
+        in.lowSoon = true;
+        CalmState.Result r = CalmState.compute(in);
+        assertFalse(r.word, CalmState.LOW_SOON.equals(r.state));
+        assertFalse(r.word, r.word.contains("Low"));
+    }
+
+    @Test
+    public void anEarlierLowWarningKeepsShowingWhileFlatFallingUnknownOrUnderFive() {
+        for (List<double[]> l : java.util.Arrays.asList(
+                readings(7.5, 6.9, 5.9, 5.7, 5.9),          // one reading up, still falling on the fit
+                readings(5.6, 5.6, 5.6, 5.6),               // flat
+                readings(4.2, 4.4, 4.6, 4.8),               // rising but under 5
+                readings(5.6, 6.0))) {                      // too few for a trend
+            CalmState.Input in = input(l);
+            in.lowSoon = true;
+            assertEquals(CalmState.LOW_SOON, CalmState.compute(in).state);
+        }
+    }
+
     @Test
     public void actuallyLowIsNeverSteady() {
         CalmState.Result r = CalmState.compute(input(series(4.6, -0.05, 30)));   // ends 3.1

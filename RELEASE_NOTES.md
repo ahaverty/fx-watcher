@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.23.4:** The widget and watch no longer keep saying "Low soon" after glucose has turned and is climbing. An earlier low warning used to hold the words until the fall had been quiet for 15 minutes; now they clear once glucose is 5.0 or more and rising. Display only: when the low warning buzzes is unchanged.
+
 **New in v3.23.3:** On Android 14 and later the chart reader takes a picture of CamAPS's window alone instead of the whole screen, so a floating video over the chart no longer stops it.
 
 **New in v3.23.2:** The chart read before a meal plan now works however CamAPS was left: chart scrolled back, zoomed far out or far in, side menu open or scrolled down. CamAPS closes the chart by itself after a few seconds, so instead of swiping FX Watcher closes it and opens it again, which brings it back to now; a chart zoomed too far is pinched to about 5 to 6 hours and stays that way. With the phone held sideways it reads the chart only, because CamAPS won't leave the chart for the side menu.
