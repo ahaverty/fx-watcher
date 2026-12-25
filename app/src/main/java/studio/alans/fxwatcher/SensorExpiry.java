@@ -16,7 +16,8 @@ final class SensorExpiry {
             "Sensor expires in less than\\s+(\\d+)\\s*hours?", Pattern.CASE_INSENSITIVE);
     private static final Pattern GRACE = Pattern.compile(
             "(\\d+)\\s*hours?\\s+grace period", Pattern.CASE_INSENSITIVE);
-    static final int DEF_GRACE_H = 12;   // G7: 12 h after the 10 days
+    static final int DEF_GRACE_H = 0;    // Libre 3 Plus: stops at 15 days (G7 text names its own 12 h)
+    static final int G7_GRACE_H = 12;
 
     final long expires;    // ms
     final long graceEnd;   // ms

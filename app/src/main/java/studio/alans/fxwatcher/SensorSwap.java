@@ -160,6 +160,11 @@ final class SensorSwap {
             codeAt = now;
         }
         Kind k = Kind.NONE;
+        int warm = SensorWarmup.minsLeft(texts);   // Libre: started (60 - minutes left) ago
+        if (warm >= 0) {
+            Kind s = started(now - (60 - warm) * 60_000L, null);
+            if (s != Kind.NONE) k = s;
+        }
         for (String t : texts) {
             if (stoppedText(t) && stopped(now) == Kind.STOP) k = Kind.STOP;
             if (startedText(t)) {

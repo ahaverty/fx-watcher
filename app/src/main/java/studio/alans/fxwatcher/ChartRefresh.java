@@ -90,7 +90,7 @@ public final class ChartRefresh extends BroadcastReceiver {
                     || l.startsWith("delivery") || l.startsWith("delivered") || l.startsWith("delivering")
                     || l.endsWith(" duration") || l.endsWith(" start")) return Screen.BLOCKED;
             if (l.equals("rotate screen")) chartBtn = true;
-            if (l.equals("cgm data by dexcom")) dexcom = true;
+            if (isCgmLogo(l)) dexcom = true;
             if (l.equals("auto mode") || l.equals("bolus calculator") || l.equals("ease-off") || l.equals("open options")) home = true;
             if (l.equals("close options")) closeOpts = true;
             if (l.equals("add meal")) addMeal = true;
@@ -107,6 +107,11 @@ public final class ChartRefresh extends BroadcastReceiver {
         if (home) return Screen.HOME;
         if (chartBtn && dexcom) return Screen.CHART;
         return Screen.UNKNOWN;
+    }
+
+    /** The sensor maker's logo under the chart: "CGM data by Dexcom", "CGM by FreeStyle Libre 3". */
+    static boolean isCgmLogo(String text) {
+        return text != null && text.trim().toLowerCase(Locale.UK).matches("cgm( data)? by .+");
     }
 
     /** The chart reader's verdict as a Read. right: last usable time on the chart (ms), now: capture time. */

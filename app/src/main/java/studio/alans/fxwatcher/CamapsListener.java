@@ -553,7 +553,7 @@ public class CamapsListener extends NotificationListenerService {
 
     /** The exact expiry from CamAPS's "Dexcom G7" page: as sensorExpiry, with the default grace. */
     static void sensorExpires(Context c, long expires) {
-        SensorExpiry s = new SensorExpiry(expires, expires + SensorExpiry.DEF_GRACE_H * 3_600_000L);
+        SensorExpiry s = new SensorExpiry(expires, expires + SensorExpiry.G7_GRACE_H * 3_600_000L);
         Store.p(c).edit().putString(Store.SENSOR_EXPIRY, s.save()).apply();
         Store.log(c, "Sensor expires " + Store.dayHm(s.expires) + ", grace until " + Store.dayHm(s.graceEnd));
         try {

@@ -42,6 +42,18 @@ final class Monitor {
         boolean launch;
     }
 
+    /** CamAPS's screen shows a sensor warming up, with this many minutes left. */
+    static synchronized void warmup(Context c, int minsLeft) {
+        SharedPreferences p = Store.p(c);
+        long until = System.currentTimeMillis() + minsLeft * 60_000L;
+        long old = p.getLong(Store.WARMUP_UNTIL, 0);
+        if (Math.abs(old - until) < 2 * 60_000L) return;
+        p.edit().putLong(Store.WARMUP_UNTIL, until).apply();
+        Store.log(c, "Sensor warming up, " + minsLeft + " min left: no-glucose alarm waits until "
+                + Store.hm(SensorWarmup.alarmFloor(until)));
+        evaluate(c);
+    }
+
     /** New CamAPS state from the notification listener (or a simulation). */
     static synchronized void onCamaps(Context c, boolean present, String status, String glucose,
                                       List<String> texts, String pkg, boolean simulated) {
@@ -80,6 +92,11 @@ final class Monitor {
             else if (p.getLong(Store.BAD_SINCE, 0) == 0) e.putLong(Store.BAD_SINCE, now);
             if (!low) e.putLong(Store.LOW_SINCE, 0);
             else if (p.getLong(Store.LOW_SINCE, 0) == 0) e.putLong(Store.LOW_SINCE, now);
+            if (mmol >= 0 && p.getLong(Store.WARMUP_UNTIL, 0) > 0) {
+                // Readings are back: the usual timers start from now, not from the start of the warm-up
+                e.putLong(Store.WARMUP_UNTIL, 0);
+                if (bad) e.putLong(Store.BAD_SINCE, now);
+            }
             e.apply();
 
             if (!wasPresent) Store.log(c, "CamAPS notification present: " + joined);
@@ -281,6 +298,12 @@ final class Monitor {
             s.since = badSince;
             s.warnAt = badSince + signalMs / 2;
             s.alarmAt = badSince + signalMs;
+            long floor = SensorWarmup.alarmFloor(p.getLong(Store.WARMUP_UNTIL, 0));
+            if (floor > now) {
+                s.title = "Sensor warming up";
+                s.warnAt = Math.max(s.warnAt, floor);
+                s.alarmAt = Math.max(s.alarmAt, floor);
+            }
             s.launch = true;
             return s;
         }

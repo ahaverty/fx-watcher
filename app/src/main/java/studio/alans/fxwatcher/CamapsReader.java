@@ -300,7 +300,15 @@ public class CamapsReader extends AccessibilityService {
         }
 
         // Landscape chart: read its basal line once the view settles (scrolling, zooming)
-        if (indexOf(items, "Rotate screen") >= 0 && indexOf(items, "CGM data by Dexcom") >= 0) {
+        boolean logo = false;
+        List<String> seen = new ArrayList<>();
+        for (Item it : items) {
+            seen.add(it.text);
+            logo |= ChartRefresh.isCgmLogo(it.text);
+        }
+        int warm = SensorWarmup.minsLeft(seen);
+        if (warm >= 0) Monitor.warmup(this, warm);
+        if (indexOf(items, "Rotate screen") >= 0 && logo) {
             known = true;
             main.removeCallbacks(chartShot);
             main.postDelayed(chartShot, 1500);

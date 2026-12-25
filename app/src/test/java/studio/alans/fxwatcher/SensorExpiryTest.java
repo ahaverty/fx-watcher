@@ -20,10 +20,10 @@ public class SensorExpiryTest {
     }
 
     @Test
-    public void otherHoursAndDefaultGrace() {
+    public void otherHoursAndNoGraceUnlessNamed() {
         SensorExpiry s = SensorExpiry.parse("Sensor expires in less than 2 hours.", AT);
         assertEquals(AT + 2 * H, s.expires);
-        assertEquals(AT + 14 * H, s.graceEnd);
+        assertEquals(AT + 2 * H, s.graceEnd);
     }
 
     @Test
