@@ -152,6 +152,7 @@ final class Store {
     static final String MISSED_BOLUS = "missed_bolus";     // MissedBolus state (missed bolus check)
     static final String LAST_INFO = "last_info";       // last CamAPS info notification handled (dedupe)
     static final String WARMUP_UNTIL = "warmup_until";     // sensor warm-up end seen on screen (SensorWarmup)
+    static final String WARMUP_OLD_VALUE = "warmup_old_value"; // when it was noticed with the old glucose still showing, or 0
     static final String SENSOR_EXPIRY = "sensor_expiry";   // CGM sensor expiry + grace end (SensorExpiry)
     static final String SENSOR_SWAP = "sensor_swap";       // sensor stop/start state (SensorSwap)
     static final String SENSOR_BONDS = "sensor_bonds";     // addresses of bonded DXCM devices seen so far

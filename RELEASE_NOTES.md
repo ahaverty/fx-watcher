@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.24.1:** Sensor warm-up. A new sensor's start now holds the no-glucose alarm by itself (until 15 min after the warm-up should end), so it no longer depends on CamAPS's home screen being opened to read the countdown. The old sensor's last value no longer cancels the hold. The first new reading, or stopping the sensor, ends it. Low alarms are never held.
+
 **New in v3.24.0:** FreeStyle Libre 3 Plus. When CamAPS shows a sensor warming up, the no-glucose alarm waits until 15 min after the warm-up should end (open CamAPS once after activating so FX Watcher can see it). No grace period assumed for the expiry. The chart reader accepts the Libre logo.
 
 **New in v3.23.4:** The widget and watch no longer keep saying "Low soon" after glucose has turned and is climbing. An earlier low warning used to hold the words until the fall had been quiet for 15 minutes; now they clear once glucose is 5.0 or more and rising. Display only: when the low warning buzzes is unchanged.

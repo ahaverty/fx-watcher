@@ -44,13 +44,31 @@ final class Monitor {
 
     /** CamAPS's screen shows a sensor warming up, with this many minutes left. */
     static synchronized void warmup(Context c, int minsLeft) {
+        warmupUntil(c, System.currentTimeMillis() + minsLeft * 60_000L, "seen on CamAPS's screen");
+    }
+
+    /** A new sensor started (SensorWatch). Nothing to do if its warm-up is already over. */
+    static synchronized void sensorStarted(Context c, long at, String name) {
+        long until = SensorWarmup.until(at, name);
+        if (until > System.currentTimeMillis()) warmupUntil(c, until, "new sensor");
+    }
+
+    /** The sensor was stopped or failed: whatever warm-up it was in is over, the usual timers apply. */
+    static synchronized void sensorStopped(Context c) {
         SharedPreferences p = Store.p(c);
-        long until = System.currentTimeMillis() + minsLeft * 60_000L;
-        long old = p.getLong(Store.WARMUP_UNTIL, 0);
-        if (Math.abs(old - until) < 2 * 60_000L) return;
-        p.edit().putLong(Store.WARMUP_UNTIL, until).apply();
-        Store.log(c, "Sensor warming up, " + minsLeft + " min left: no-glucose alarm waits until "
-                + Store.hm(SensorWarmup.alarmFloor(until)));
+        if (p.getLong(Store.WARMUP_UNTIL, 0) == 0) return;
+        p.edit().putLong(Store.WARMUP_UNTIL, 0).apply();
+        evaluate(c);
+    }
+
+    private static void warmupUntil(Context c, long until, String why) {
+        SharedPreferences p = Store.p(c);
+        if (Math.abs(p.getLong(Store.WARMUP_UNTIL, 0) - until) < 2 * 60_000L) return;
+        long now = System.currentTimeMillis();
+        p.edit().putLong(Store.WARMUP_UNTIL, until)
+                .putLong(Store.WARMUP_OLD_VALUE, p.getFloat(Store.MMOL, -1f) >= 0 ? now : 0).apply();
+        Store.log(c, "Sensor warming up (" + why + "), " + Math.round((until - now) / 60_000.0)
+                + " min left: no-glucose alarm waits until " + Store.hm(SensorWarmup.alarmFloor(until)));
         evaluate(c);
     }
 
@@ -92,7 +110,10 @@ final class Monitor {
             else if (p.getLong(Store.BAD_SINCE, 0) == 0) e.putLong(Store.BAD_SINCE, now);
             if (!low) e.putLong(Store.LOW_SINCE, 0);
             else if (p.getLong(Store.LOW_SINCE, 0) == 0) e.putLong(Store.LOW_SINCE, now);
-            if (mmol >= 0 && p.getLong(Store.WARMUP_UNTIL, 0) > 0) {
+            if (mmol < 0) {
+                e.putLong(Store.WARMUP_OLD_VALUE, 0);   // the old value has gone: the next one is new
+            } else if (p.getLong(Store.WARMUP_UNTIL, 0) > 0
+                    && SensorWarmup.readingEnds(p.getLong(Store.WARMUP_OLD_VALUE, 0), now)) {
                 // Readings are back: the usual timers start from now, not from the start of the warm-up
                 e.putLong(Store.WARMUP_UNTIL, 0);
                 if (bad) e.putLong(Store.BAD_SINCE, now);

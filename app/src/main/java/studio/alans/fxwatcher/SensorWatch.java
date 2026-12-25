@@ -94,6 +94,8 @@ final class SensorWatch {
         if (k != SensorSwap.Kind.START_UPDATED) {
             Store.log(c, stop ? "Sensor stopped" : "New sensor started (" + source + ")");
             CamapsListener.sensorChange(c, stop, at, stop ? null : w.startName);
+            if (stop) Monitor.sensorStopped(c);
+            else Monitor.sensorStarted(c, at, w.startName);
         }
         if (!Nightscout.configured(c)) return;
         try {
