@@ -11,12 +11,13 @@ import java.util.Locale;
  * Both run the same vectors (src/test/resources/glance_vectors.json, identical to mcp/glance_vectors.json):
  * change a rule in both places and the vectors together.
  *
- *   trend   least squares over the readings in the last 15 min (3+ readings spanning 10+ min, newest at most
+ *   trend   least squares over the readings in the last 15 min (3+ readings spanning 9+ min, newest at most
  *           7 min old), never one delta. Rising / falling at 0.02 a minute (0.3 over 15 min).
  *   level   urgent  under 3.9 ("Low", under 3.0 "Significant low")
  *           act     low within 30 min (from under 8), falling 0.3+ a minute over 10 min, or under 4.5 and
  *                   falling 0.05+ a minute
- *           watch   under 5, over 10, high within 30 min, or falling with 1 U+ still on board and low within
+ *           watch   under 5, over 10, high soon (9.0 or more, 10 within 20 min and up 0.1+ on about 5 min
+ *                   ago), or falling with 1 U+ still on board and low within
  *                   45 min, within 40 min when a meal or carbs went in the last 45 min (Think Like a Pancreas:
  *                   insulin on board keeps a fall going; tuned 10 Dec 2026, most false alarms came soon after
  *                   a meal)
@@ -32,14 +33,16 @@ final class GlanceStatus {
     static final long MIN = 60_000L;
     static final double LOW = 3.9, SIGNIFICANT = 3.0, LOW_SIDE = 5.0, HIGH = 10.0, VERY_HIGH = 13.9;
     static final double TREND = 0.02;
-    static final int FIT_MIN = 15, FIT_SPAN_MIN = 10, FIT_MAX_AGE_MIN = 7, STALE_MIN = 15;
+    static final int FIT_MIN = 15, FIT_SPAN_MIN = 9, FIT_MAX_AGE_MIN = 7, STALE_MIN = 15;
     static final int SOON_MIN = 30;
     static final double SOON_BELOW = 8.0;
     static final double FAST_RATE = 0.3;
     static final int FAST_WINDOW_MIN = 10;
     static final double FLOOR_BELOW = 4.5, FLOOR_RATE = 0.05;
     static final double IOB_ACTIVE = 1.0;
-    static final int IOB_SOON_MIN = 45, HIGH_SOON_MIN = 30;
+    static final int IOB_SOON_MIN = 45, HIGH_SOON_MIN = 20;
+    /** "High in ~N min" only from here up, and only while up HIGH_CLIMB on about 5 min ago. */
+    static final double HIGH_FROM = 9.0, HIGH_CLIMB = 0.1;
     /** A meal or carbs this recent: "Falling, may go low" only when the low is MEAL_SOON_MIN away or closer. */
     static final int MEAL_RECENT_MIN = 45, MEAL_SOON_MIN = 40;
 
@@ -114,6 +117,17 @@ final class GlanceStatus {
         return sxx == 0 ? Double.NaN : sxy / sxx;
     }
 
+    /** Up HIGH_CLIMB or more on the reading about 5 min before the newest (4 to 11 min back): the fit lags a turn. */
+    static boolean climbing(List<double[]> pts) {
+        double[] last = pts.get(pts.size() - 1);
+        for (int i = pts.size() - 2; i >= 0; i--) {
+            double back = last[0] - pts.get(i)[0];
+            if (back > 11 * MIN) return false;
+            if (back >= 4 * MIN) return last[1] - pts.get(i)[1] >= HIGH_CLIMB - 1e-9;
+        }
+        return false;
+    }
+
     static String arrowOf(double s) {
         if (Double.isNaN(s)) return null;
         if (s >= 0.17) return "DoubleUp";
@@ -179,7 +193,7 @@ final class GlanceStatus {
         String suffix = "rising".equals(r.trend) ? ", rising" : falling ? ", easing" : "";
         if (g > VERY_HIGH) return done(r, WATCH, "very_high", "Very high" + suffix);
         if (g > HIGH) return done(r, WATCH, "high", "High" + suffix);
-        if ("rising".equals(r.trend) && (HIGH - g) / s <= HIGH_SOON_MIN) {
+        if ("rising".equals(r.trend) && r.value >= HIGH_FROM && (HIGH - g) / s <= HIGH_SOON_MIN && climbing(pts)) {
             return done(r, WATCH, "high", "High in ~" + inMin((HIGH - g) / s) + " min");
         }
         String word = "rising".equals(r.trend) ? "Rising" : falling ? "Easing down" : "flat".equals(r.trend) ? "Steady" : "In range";
