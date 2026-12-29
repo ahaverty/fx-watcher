@@ -30,6 +30,7 @@ import java.util.Arrays;
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es info "Sensor expires in less than 24 hours." --el at <ms>   (sensor expiry)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es title Alert --es info "9.8 U of insulin left in reservoir."   (reservoir, HA only)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --ez treat_early_test true   (what the Treat early heads-up looks like; nothing saved or sent)
+ *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --ez pressure_test true   (what the Might be pressure note looks like; nothing saved or sent)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es sensor_sim "Pairing code|8538"   (what SensorSwap makes of these texts, app log only, nothing saved or sent)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --ei quiet 30   (quiet event for 30 min; --es cmd quiet_end ends it)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd chart_refresh   (a chart refresh now, as Meal Log asks, ignoring freshness; only if turned on in Settings)
@@ -113,6 +114,7 @@ public class DebugReceiver extends BroadcastReceiver {
                     + (SensorSwap.pairingCode(Arrays.asList(sensorSim.split("\\|"))) != null));
         }
         if (i.getBooleanExtra("treat_early_test", false)) TreatEarly.test(c);
+        if (i.getBooleanExtra("pressure_test", false)) Pressure.show(c);
         String overlay = i.getStringExtra("overlay");
         if ("working".equals(overlay)) WorkingOverlay.preview(c);
         else if ("done".equals(overlay)) WorkingOverlay.finished(c, true, "Your turn · check, then Next and Deliver");

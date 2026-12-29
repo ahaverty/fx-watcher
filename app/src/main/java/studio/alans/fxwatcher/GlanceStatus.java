@@ -22,6 +22,8 @@ import java.util.Locale;
  *                   insulin on board keeps a fall going; tuned 10 Dec 2026, most false alarms came soon after
  *                   a meal)
  *           ok      in range; none: no reading for 15 min
+ *   word    in range, "Rising" only from 0.055 a minute, where the arrow leaves Flat too; slower is "Steady"
+ *           (29 Dec 2026: 5.7 to 6.1 said "Rising" beside a flat arrow). The trend itself, and falls, keep 0.02.
  *   key     colour key for the glucose band palette (low, low_soon, low_side, ok, high, very_high, none)
  *
  * Display only: it never decides when an alert fires.
@@ -32,7 +34,7 @@ final class GlanceStatus {
 
     static final long MIN = 60_000L;
     static final double LOW = 3.9, SIGNIFICANT = 3.0, LOW_SIDE = 5.0, HIGH = 10.0, VERY_HIGH = 13.9;
-    static final double TREND = 0.02;
+    static final double TREND = 0.02, RISING_WORD = 0.055;
     static final int FIT_MIN = 15, FIT_SPAN_MIN = 9, FIT_MAX_AGE_MIN = 7, STALE_MIN = 15;
     static final int SOON_MIN = 30;
     static final double SOON_BELOW = 8.0;
@@ -196,7 +198,7 @@ final class GlanceStatus {
         if ("rising".equals(r.trend) && r.value >= HIGH_FROM && (HIGH - g) / s <= HIGH_SOON_MIN && climbing(pts)) {
             return done(r, WATCH, "high", "High in ~" + inMin((HIGH - g) / s) + " min");
         }
-        String word = "rising".equals(r.trend) ? "Rising" : falling ? "Easing down" : "flat".equals(r.trend) ? "Steady" : "In range";
+        String word = "rising".equals(r.trend) ? (s >= RISING_WORD - 1e-9 ? "Rising" : "Steady") : falling ? "Easing down" : "flat".equals(r.trend) ? "Steady" : "In range";
         return done(r, OK, OK, word);
     }
 

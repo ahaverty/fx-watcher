@@ -94,8 +94,10 @@ final class Nudges {
         g.add(now, mmol);
         p.edit().putString(Store.NUDGE_GLUCOSE, g.save()).apply();
         Treating.reading(c, mmol, now);
+        Pressure.before(c, g, now);
         LowWarnings.reading(c, g, mmol, now);
         TreatEarly.reading(c, g, now);
+        Pressure.after(c, g, now);
         Calm.refresh(c);
         NudgeRules.Trend trend = g.trend(now);
         BoostTracker t = boost(p);

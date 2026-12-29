@@ -123,7 +123,7 @@ final class LowWarnings {
         PendingIntent dismiss = PendingIntent.getBroadcast(c, REQ_DISMISS,
                 new Intent(c, ActionReceiver.class).setAction(ActionReceiver.LOWWARN_DISMISS),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        String text = again ? LowWarning.TEXT_AGAIN : LowWarning.TEXT;
+        String text = (again ? LowWarning.TEXT_AGAIN : LowWarning.TEXT) + Pressure.line(c, System.currentTimeMillis());
         Notification.Builder b = new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(LowWarning.TITLE)

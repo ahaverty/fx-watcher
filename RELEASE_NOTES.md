@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.25.0:** "Might be pressure" at night. Lying on the sensor can make it read low for a while. When glucose drops off a cliff at night (1.5 or more in 8 minutes out of a level line, no bolus in the last 2.5 hours), the Low coming and Treat early notes also say it might be pressure: roll off that arm and fingerstick, and if you can't, treat it as a low. If neither note is going out, one silent note says it. It is a hint from the shape, not proof: no low alarm or warning is held, delayed or softened, and CamAPS is untouched. Also: "Rising" on the widget and watch now needs a climb fast enough to tilt the arrow; a small drift says "Steady".
+
 **New in v3.24.2:** Calmer high wording on the widget and watch. "High in ~N min" now needs glucose at 9.0 or more, on course for over 10 within 20 minutes and still climbing over the last 5 minutes; before, any small rise could show it, and it lingered after glucose had turned. Also fixes the trend going missing when readings arrived a moment early (the word fell back to "In range"), so "Low in ~N min" shows more reliably. Display wording: no alarm settings changed. The Treat early heads-up uses the same trend, so it benefits from the same fix.
 
 **New in v3.24.1:** Sensor warm-up. A new sensor's start now holds the no-glucose alarm by itself (until 15 min after the warm-up should end), so it no longer depends on CamAPS's home screen being opened to read the countdown. The old sensor's last value no longer cancels the hold. The first new reading, or stopping the sensor, ends it. Low alarms are never held.

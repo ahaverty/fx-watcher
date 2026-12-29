@@ -198,9 +198,10 @@ final class TreatEarly {
         p.edit().putString(Store.TREAT_EARLY_STATE, st.save()).apply();
         if (d.action == Action.FIRE) {
             Store.logCam(c, "Treat early sent (" + d.why + "), " + d.grams + " g");
-            show(c, title(d.glucose), text(d.aheadMin, d.grams));
+            String text = text(d.aheadMin, d.grams) + Pressure.line(c, now);
+            show(c, title(d.glucose), text);
             CamapsListener.cancelCopilotLow(c);
-            note(c, title(d.glucose) + ". " + text(d.aheadMin, d.grams), now);
+            note(c, title(d.glucose) + ". " + text, now);
         } else if (d.action == Action.CLEAR) {
             Store.logCam(c, "Treat early cleared (" + d.why + ")");
             dismiss(c);

@@ -83,6 +83,8 @@ final class Store {
     static final String SERVER_GLANCE = "server_glance";        // the co-pilot's glance from HA_GLANCE: "level|label|at ms"      // "Did you bolus?" answered yes until then
     static final String TREAT_EARLY = "treat_early_on";            // Treat early heads-up (default on)
     static final String TREAT_EARLY_STATE = "treat_early_state";   // TreatEarly.State
+    static final String PRESSURE_AT = "pressure_at";               // Pressure: when a sudden night drop was last seen
+    static final String PRESSURE_SAID = "pressure_said";           // Pressure: when it was last said
     static final String MEAL_AT = "meal_at";                       // the last meal or carbs logged (not a hypo treatment)
     static final String TREAT_UNTIL = "treat_until";            // Treating mode end time (0 = not treating)
     static final String TREAT_AT = "treat_at";                  // when it was armed
