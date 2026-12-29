@@ -395,6 +395,7 @@ final class Monitor {
         Alerts.status(c, pr, level, snoozed);
         schedule(c, pr, level, now);
         report(c, pr, level, snoozed, now);
+        CarScreen.changed();
     }
 
     static final long NUDGE_EVERY = 8 * 60_000L;

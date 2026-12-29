@@ -90,6 +90,7 @@ final class Calm {
                 + ", glance " + GlanceStatus.describe(r.glance));
         CalmWidget.update(c, r);
         CalmCarbWidget.update(c, r);
+        CarScreen.changed();
         GarminPush.push(c, CalmState.message(r, in.glucose, CalmState.trend(r), in.glucoseAt, now));
         if (!enabled(p)) {
             cancel(c);

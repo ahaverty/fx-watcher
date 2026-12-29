@@ -53,7 +53,7 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="true">
 
-        <!-- Android Auto shows messaging-style notifications from apps that declare this. -->
+        <!-- Android Auto: messaging-style notifications, and the car screen (CarScreen, declared as media). -->
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
@@ -83,6 +83,16 @@
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- The Android Auto screen: glucose and mutes. Plays nothing; only Android Auto may connect. -->
+        <service
+            android:name=".CarScreen"
+            android:exported="true"
+            android:label="FX Watcher">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
 
