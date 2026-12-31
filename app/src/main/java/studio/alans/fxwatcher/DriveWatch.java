@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
@@ -155,9 +156,10 @@ final class DriveWatch {
         Bundle noUi = new Bundle();
         noUi.putBoolean(SHOWS_UI, false);
         Icon icon = Icon.createWithResource(c, R.drawable.ic_stat);
+        Bitmap graph = CarGraph.mini(CarScreen.readings(c), System.currentTimeMillis(), 192);
         Person me = new Person.Builder().setName("You").build();
         Person bot = new Person.Builder().setName(t.title)
-                .setIcon(Icon.createWithResource(c, R.drawable.ic_launcher)).build();
+                .setIcon(graph != null ? Icon.createWithBitmap(graph) : Icon.createWithResource(c, R.drawable.ic_launcher)).build();
         Notification.Action reply = new Notification.Action.Builder(icon, "Reply", dismissed(c, id, 1, PendingIntent.FLAG_MUTABLE))
                 .addRemoteInput(new RemoteInput.Builder(Alerts.KEY_REPLY).setLabel("OK").build())
                 .setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).addExtras(noUi).build();

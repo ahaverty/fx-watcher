@@ -182,17 +182,23 @@ public class CarScreen extends MediaBrowserService {
         CarRows.Input in = input(this);
         StringBuilder key = new StringBuilder();
         for (CarRows.Row r : CarRows.rows(in)) key.append(r.id).append(r.title).append(r.text).append(r.colour).append('|');
+        key.append(in.glucoseAt);                // a new reading moves the graph even when no word changes
         String note = in.now < confirmUntil ? confirm : "";
         key.append(note);
         if (key.toString().equals(shown)) return;
         shown = key.toString();
         CarRows.Row g = CarRows.glucose(in);
+        Bitmap graph = CarGraph.card(readings(this), in.now, 480);
         state(in.undoable);
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? g.title : note)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? g.text : g.title + "  " + in.word)
-                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, badge(g, 320)).build());
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, graph != null ? graph : badge(g, 320)).build());
         notifyChildrenChanged(TAB);
+    }
+
+    static List<double[]> readings(Context c) {
+        return NudgeRules.GlucoseLog.load(Store.p(c).getString(Store.NUDGE_GLUCOSE, "")).items;
     }
 
     private static CarRows.Input input(Context c) {
