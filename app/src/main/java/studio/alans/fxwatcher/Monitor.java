@@ -395,6 +395,8 @@ final class Monitor {
         Alerts.status(c, pr, level, snoozed);
         schedule(c, pr, level, now);
         report(c, pr, level, snoozed, now);
+        CarTreat.flush(c, now);
+        DriveWatch.tick(c);
         CarScreen.changed();
     }
 

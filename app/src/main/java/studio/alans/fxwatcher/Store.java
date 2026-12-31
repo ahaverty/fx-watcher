@@ -126,6 +126,9 @@ final class Store {
     static final String BAD_SINCE = "bad_since";
     static final String MISSING_SINCE = "missing_since";
     static final String LOW_SINCE = "low_since";
+    static final String DRIVE_ON = "drive_on";                     // driving check in Android Auto (default on)
+    static final String DRIVE_STATE = "drive_state";               // DriveCheck.State
+    static final String CAR_TREAT = "car_treat";                   // CarTreat.Pending: 15 g from the car screen, still undoable
     static final String SNOOZE_UNTIL = "snooze_until";
     static final String ACK_UNTIL = "ack_until";
     static final String LEVEL = "level";

@@ -45,6 +45,8 @@
         <intent>
             <action android:name="studio.alans.fxwatcher.action.BOLUS" />
         </intent>
+        <!-- Android Auto's "is it connected" answer (DriveWatch). -->
+        <provider android:authorities="androidx.car.app.connection" />
     </queries>
 
     <application

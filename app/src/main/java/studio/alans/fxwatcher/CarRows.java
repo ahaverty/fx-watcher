@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * What the Android Auto screen (CarScreen) shows: a glucose row, then the mutes. Pure Java so the rules are
+ * What the Android Auto screen (CarScreen) shows: a glucose row, "Took 15 g glucose", then the mutes. Pure Java so the rules are
  * unit tested.
  *
  * The mutes are the same snooze as the phone's: urgent lows ignore it. While an urgent low is ringing there
@@ -15,7 +15,11 @@ final class CarRows {
 
     private CarRows() { }
 
-    static final String GLUCOSE = "glucose", SILENCE = "silence", MUTE_1 = "mute1", MUTE_2 = "mute2", UNMUTE = "unmute";
+    static final String GLUCOSE = "glucose", SILENCE = "silence", MUTE_1 = "mute1", MUTE_2 = "mute2", UNMUTE = "unmute",
+            TOOK = "took15", UNDO = "undo";
+
+    /** The app's purple: only ever a low treatment. */
+    private static final String LOW_TREAT = "#7A5CC4";
 
     static final class Row {
         final String id, title, text, badge, colour;
@@ -43,6 +47,10 @@ final class CarRows {
         boolean alarming;               // an alarm is ringing now
         boolean lowAlarm;               // ... and it is about a low
         String problem = "";            // its title
+        String drive = "";              // DriveCheck.row: a low, or the wait after one
+        long tookAt;                    // the last low treatment logged anywhere, 0 when none
+        double tookGrams;
+        boolean undoable;               // ... and it was the car screen's, moments ago
     }
 
     static String arrow(String trend) {
@@ -60,6 +68,10 @@ final class CarRows {
             return new Row(GLUCOSE, "No glucose", text, "?", CalmState.GREY);
         }
         // The time of the reading, not its age: it stays true however long the car keeps showing it.
+        if (!in.drive.isEmpty()) {
+            return new Row(GLUCOSE, String.format(Locale.US, "%.1f", in.glucose) + arrow(in.trend),
+                    in.drive + ", at " + Store.hm(in.glucoseAt), "", in.colour);
+        }
         StringBuilder text = new StringBuilder(in.word);
         if (text.length() > 0) text.append(", ");
         text.append("at ").append(Store.hm(in.glucoseAt));
@@ -72,6 +84,12 @@ final class CarRows {
     static List<Row> rows(Input in) {
         List<Row> out = new ArrayList<>();
         out.add(glucose(in));
+        // Always second, so it is where you expect it. Undo comes right under it.
+        boolean recent = in.tookAt > 0 && in.now >= in.tookAt && in.now - in.tookAt <= CalmState.TREATED_WINDOW;
+        out.add(new Row(TOOK, recent ? "Took another 15 g" : "Took 15 g glucose",
+                recent ? Math.round(in.tookGrams) + " g logged at " + Store.hm(in.tookAt) : "Logs it, not in CamAPS",
+                "15", LOW_TREAT));
+        if (in.undoable) out.add(new Row(UNDO, "Undo 15 g", "If that was a mistake", "\u00d7", CalmState.ORANGE));
         boolean muted = in.snoozeUntil > in.now;
         if (in.alarming && !in.lowAlarm) {
             out.add(new Row(SILENCE, "Silence this alarm", in.problem, "!", CalmState.ORANGE));
@@ -98,6 +116,10 @@ final class CarRows {
                 return after.snoozeUntil > after.now ? "Muted until " + Store.hm(after.snoozeUntil) : "Not muted";
             case UNMUTE:
                 return after.snoozeUntil > after.now ? "Still muted until " + Store.hm(after.snoozeUntil) : "Mute cancelled";
+            case TOOK:
+                return after.undoable ? "15 g logged at " + Store.hm(after.tookAt) : "Not logged, try again";
+            case UNDO:
+                return after.undoable ? "Still logged" : "15 g removed";
             case SILENCE:
                 return after.alarming ? "Still alarming" : "Alarm silenced";
             default:

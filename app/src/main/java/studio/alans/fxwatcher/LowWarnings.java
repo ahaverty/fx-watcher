@@ -145,6 +145,7 @@ final class LowWarnings {
         TreatEarly.dismiss(c);      // one low note at a time: this stronger one takes the Treat early note's place
         c.getSystemService(NotificationManager.class).notify(ID, b.build());
         directBuzz(c);
+        DriveWatch.mirror(c, LowWarning.TITLE, text);
     }
 
     /** A silent ringer also mutes a notification channel's buzz. This one is an alarm-type buzz and still gets through. */

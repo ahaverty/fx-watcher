@@ -127,6 +127,7 @@ public class CamapsListener extends NotificationListenerService {
         GarminPush.sync(this);
         SensorWatch.checkBonds(this);
         SleepReceiver.sync(this);
+        DriveWatch.start(this);
         onInterruptionFilterChanged(getCurrentInterruptionFilter());
         Bedtime.tick(this);
     }

@@ -364,6 +364,8 @@ public class MainActivity extends Activity {
         CheckBox treatEarly = box("Treat early: one short buzz about 15 min before a likely low, with 1 U or more on board "
                 + "(5 g, or 10 g if already under 4.5 and falling fast). Tune it in Android's \"Treat early\" channel.",
                 TreatEarly.enabled(p));
+        CheckBox drive = box("In the car (Android Auto): say so if glucose is not right for driving when you set off, every 2 hours, "
+                + "or if you go low. Silent when all is well.", DriveWatch.enabled(p));
         cur.addView(button("Show a test Treat early", () -> TreatEarly.test(this)));
         EditText treatMin = number("Treating mode length (min, 10 to 30)",
                 "How long the alerts stay quiet after you tap I'm treating. It ends early if glucose is under 2.5 "
@@ -498,6 +500,7 @@ public class MainActivity extends Activity {
                     .putBoolean(Store.GARMIN_PUSH, garminPush.isChecked())
                     .putBoolean(Store.NIGHT_WATCH, nightWatch.isChecked())
                     .putBoolean(Store.TREAT_EARLY, treatEarly.isChecked())
+                    .putBoolean(Store.DRIVE_ON, drive.isChecked())
                     .putInt(Store.SERVER_PORT, Math.max(1024, Math.min(65535, intOf(serverPort, CalmServer.DEF_PORT))))
                     .putInt(Store.TREAT_MIN, Treating.clampMinutes(intOf(treatMin, Treating.DEF_MIN)))
                     .putString(Store.LOWWARN_MODE, lowModes[Math.max(0, lowMode.getCheckedRadioButtonId() - 1000)])

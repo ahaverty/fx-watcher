@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * FX Watcher's screen in Android Auto: glucose, and mute rows to tap (CarRows has the rules).
+ * FX Watcher's screen in Android Auto: glucose, "Took 15 g glucose" and mute rows to tap (CarRows has the rules).
  *
  * Android Auto only shows apps from outside the Play Store if they are media or messaging apps, so this is a
  * media browser that never plays anything. It never asks for audio focus and never says it is playing, so
@@ -59,17 +59,30 @@ public class CarScreen extends MediaBrowserService {
         session = new MediaSession(this, "FX Watcher");
         session.setCallback(new MediaSession.Callback() {
             @Override
+            public void onCustomAction(String action, Bundle extras) {
+                if (!ANDROID_AUTO.equals(session.getCurrentControllerInfo().getPackageName())) return;
+                if (CarRows.UNDO.equals(action)) tapped(action);
+            }
+
+            @Override
             public void onPlayFromMediaId(String id, Bundle extras) {
                 if (!ANDROID_AUTO.equals(session.getCurrentControllerInfo().getPackageName())) return;
                 tapped(id);
             }
         }, main);
-        session.setPlaybackState(new PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)
-                .setState(PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f).build());
+        state(false);
         setSessionToken(session.getSessionToken());
         live = this;
         main.post(tick);
+    }
+
+    /** Always paused. The only button on the player card is Undo, just after "Took 15 g". */
+    private void state(boolean undo) {
+        PlaybackState.Builder b = new PlaybackState.Builder()
+                .setActions(PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)
+                .setState(PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f);
+        if (undo) b.addCustomAction(new PlaybackState.CustomAction.Builder(CarRows.UNDO, "Undo 15 g", R.drawable.ic_undo).build());
+        session.setPlaybackState(b.build());
     }
 
     @Override
@@ -84,6 +97,7 @@ public class CarScreen extends MediaBrowserService {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
+            CarTreat.flush(CarScreen.this, System.currentTimeMillis());
             update();
             main.postDelayed(this, TICK);
         }
@@ -130,12 +144,20 @@ public class CarScreen extends MediaBrowserService {
     private void tapped(String id) {
         if (id == null) return;
         double hours = CarRows.hours(id);
+        long now = System.currentTimeMillis();
         if (hours > 0) {
             Store.log(this, "Car screen: mute " + (int) hours + " h");
             Monitor.snooze(this, hours);
         } else if (CarRows.UNMUTE.equals(id)) {
             Store.log(this, "Car screen: cancel mute");
             Monitor.unsnooze(this);
+        } else if (CarRows.TOOK.equals(id)) {
+            CarTreat.took(this, now);
+        } else if (CarRows.UNDO.equals(id)) {
+            if (!CarTreat.undo(this, now)) {
+                show("Too late to undo", CONFIRM_FOR);
+                return;
+            }
         } else if (CarRows.SILENCE.equals(id)) {
             // Checked again at the tap: the row may have been drawn before a low took over.
             CarRows.Input in = input(this);
@@ -144,9 +166,14 @@ public class CarScreen extends MediaBrowserService {
                 Monitor.silence(this);
             }
         }
-        confirm = CarRows.confirmation(id, input(this));
-        confirmUntil = System.currentTimeMillis() + CONFIRM_FOR;
-        main.postDelayed(this::update, CONFIRM_FOR + 500);
+        // The card stays on "15 g logged" for as long as Undo works.
+        show(CarRows.confirmation(id, input(this)), CarRows.TOOK.equals(id) ? CarTreat.UNDO_FOR : CONFIRM_FOR);
+    }
+
+    private void show(String text, long forMs) {
+        confirm = text;
+        confirmUntil = System.currentTimeMillis() + forMs;
+        main.postDelayed(this::update, forMs + 500);
         update();
     }
 
@@ -160,6 +187,7 @@ public class CarScreen extends MediaBrowserService {
         if (key.toString().equals(shown)) return;
         shown = key.toString();
         CarRows.Row g = CarRows.glucose(in);
+        state(in.undoable);
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? g.title : note)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? g.text : g.title + "  " + in.word)
@@ -188,6 +216,10 @@ public class CarScreen extends MediaBrowserService {
         String code = p.getString(Store.PROBLEM, "");
         in.lowAlarm = "LOW".equals(code) || "TREAT".equals(code);
         in.problem = p.getString(Store.PROBLEM_TITLE, "");
+        in.drive = DriveCheck.row(DriveWatch.result(p, now));
+        in.tookAt = p.getLong(Store.HYPO_AT, 0);
+        in.tookGrams = p.getFloat(Store.HYPO_G, 0);
+        in.undoable = CarTreat.undoable(CarTreat.pending(p), in.tookAt, now);
         return in;
     }
 

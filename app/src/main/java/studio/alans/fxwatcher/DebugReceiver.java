@@ -40,6 +40,7 @@ import java.util.Arrays;
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es dup_sim 46,6.6 --ei ago 2   (duplicate guard: a test bolus 2 min ago; open CamAPS's calculator, type 46 g, never Deliver)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd dup_clear   (drop the guard's test entries)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es dup_preview card|soft   (the guard's card or line, look only)
+ *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es drive_test "5.4,5.1,4.8"   (what the driving check says for readings 5 min apart; look only)
  */
 public class DebugReceiver extends BroadcastReceiver {
     @Override
@@ -114,6 +115,16 @@ public class DebugReceiver extends BroadcastReceiver {
                     + (SensorSwap.pairingCode(Arrays.asList(sensorSim.split("\\|"))) != null));
         }
         if (i.getBooleanExtra("treat_early_test", false)) TreatEarly.test(c);
+        String drive = i.getStringExtra("drive_test");
+        if (drive != null) {
+            java.util.List<double[]> g = new java.util.ArrayList<>();
+            String[] v = drive.split(",");
+            long now = System.currentTimeMillis();
+            for (int k = 0; k < v.length; k++) g.add(new double[]{now - (v.length - 1 - k) * 300_000L, Double.parseDouble(v[k])});
+            DriveCheck.Result r = DriveCheck.decide(g, now);
+            Store.log(c, "Driving check test: " + r.kind);
+            if (r.kind != DriveCheck.Kind.OK) DriveWatch.show(c, DriveCheck.title(r), DriveCheck.text(r, false));
+        }
         if (i.getBooleanExtra("pressure_test", false)) Pressure.show(c);
         String overlay = i.getStringExtra("overlay");
         if ("working".equals(overlay)) WorkingOverlay.preview(c);

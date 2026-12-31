@@ -36,6 +36,8 @@ public class ActionReceiver extends BroadcastReceiver {
     static final String TREAT_TICK = "studio.alans.fxwatcher.TREAT_TICK";
     static final String TREAT_EARLY_NOT_NOW = "studio.alans.fxwatcher.TREAT_EARLY_NOT_NOW";
 
+    static final String CAR_NOTE_DONE = "studio.alans.fxwatcher.CAR_NOTE_DONE";
+
     private static final String[] NUMBERS = {"zero", "one", "two", "three", "four", "five", "six",
             "seven", "eight", "nine", "ten", "eleven", "twelve"};
 
@@ -56,6 +58,7 @@ public class ActionReceiver extends BroadcastReceiver {
                 case TREAT_END: Treating.end(c, "ended by you"); break;
                 case TREAT_TICK: Treating.tick(c); break;
                 case TREAT_EARLY_NOT_NOW: TreatEarly.notNow(c); break;
+                case CAR_NOTE_DONE: DriveWatch.dismiss(c); break;
                 case SILENCE: Monitor.silence(c); break;
                 case SWIPED:
                     Store.log(c, "Alarm notification swiped away");

@@ -263,6 +263,7 @@ final class TreatEarly {
                 .addAction(new Notification.Action.Builder(icon, "Took " + BIG_G + " g", took(c, BIG_G, REQ_BIG)).build())
                 .addAction(new Notification.Action.Builder(icon, "Not now", notNow).build());
         c.getSystemService(NotificationManager.class).notify(ID, b.build());
+        DriveWatch.mirror(c, title, text);
     }
 
     static void dismiss(Context c) {
