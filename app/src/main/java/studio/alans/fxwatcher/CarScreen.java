@@ -188,7 +188,7 @@ public class CarScreen extends MediaBrowserService {
         if (key.toString().equals(shown)) return;
         shown = key.toString();
         CarRows.Row g = CarRows.glucose(in);
-        Bitmap graph = CarGraph.card(readings(this), in.now, 480);
+        Bitmap graph = CarGraph.card(readings(this), in.now, g.colour, 480);
         state(in.undoable);
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? g.title : note)
@@ -199,6 +199,10 @@ public class CarScreen extends MediaBrowserService {
 
     static List<double[]> readings(Context c) {
         return NudgeRules.GlucoseLog.load(Store.p(c).getString(Store.NUDGE_GLUCOSE, "")).items;
+    }
+
+    static String colour(Context c) {
+        return CarRows.glucose(input(c)).colour;
     }
 
     private static CarRows.Input input(Context c) {

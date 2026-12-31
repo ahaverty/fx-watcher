@@ -41,6 +41,7 @@ import java.util.Arrays;
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es cmd dup_clear   (drop the guard's test entries)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es dup_preview card|soft   (the guard's card or line, look only)
  *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es drive_test "5.4,5.1,4.8"   (what the driving check says for readings 5 min apart; look only)
+ *   adb shell am broadcast -n studio.alans.fxwatcher/.DebugReceiver --es graph_test "#1fa47f,8.1,8.0,7.8"   (car graph for readings a minute apart, saved as graph-card.png and graph-mini.png in the app's external files; look only)
  */
 public class DebugReceiver extends BroadcastReceiver {
     @Override
@@ -125,6 +126,15 @@ public class DebugReceiver extends BroadcastReceiver {
             Store.log(c, "Driving check test: " + r.kind);
             if (r.kind != DriveCheck.Kind.OK) DriveWatch.mirror(c, CarText.drive(r, false));
         }
+        String graph = i.getStringExtra("graph_test");
+        if (graph != null) {
+            java.util.List<double[]> g = new java.util.ArrayList<>();
+            String[] v = graph.split(",");
+            long now = System.currentTimeMillis();
+            for (int k = 1; k < v.length; k++) g.add(new double[]{now - (v.length - 1 - k) * 60_000L, Double.parseDouble(v[k])});
+            save(c, "graph-card.png", CarGraph.card(g, now, v[0], 480));
+            save(c, "graph-mini.png", CarGraph.mini(g, now, v[0], 192));
+        }
         if (i.getBooleanExtra("pressure_test", false)) Pressure.show(c);
         String overlay = i.getStringExtra("overlay");
         if ("working".equals(overlay)) WorkingOverlay.preview(c);
@@ -202,6 +212,15 @@ public class DebugReceiver extends BroadcastReceiver {
             e.apply();
             Store.log(c, "Backdated by " + backdate + " min");
             Monitor.evaluate(c);
+        }
+    }
+
+    private static void save(Context c, String name, android.graphics.Bitmap b) {
+        if (b == null) return;
+        try (java.io.OutputStream o = new java.io.FileOutputStream(new java.io.File(c.getExternalFilesDir(null), name))) {
+            b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+        } catch (java.io.IOException e) {
+            Store.log(c, "Graph preview not saved: " + e.getMessage());
         }
     }
 }

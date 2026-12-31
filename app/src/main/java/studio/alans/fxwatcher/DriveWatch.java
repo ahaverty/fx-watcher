@@ -156,7 +156,7 @@ final class DriveWatch {
         Bundle noUi = new Bundle();
         noUi.putBoolean(SHOWS_UI, false);
         Icon icon = Icon.createWithResource(c, R.drawable.ic_stat);
-        Bitmap graph = CarGraph.mini(CarScreen.readings(c), System.currentTimeMillis(), 192);
+        Bitmap graph = CarGraph.mini(CarScreen.readings(c), System.currentTimeMillis(), CarScreen.colour(c), 192);
         Person me = new Person.Builder().setName("You").build();
         Person bot = new Person.Builder().setName(t.title)
                 .setIcon(graph != null ? Icon.createWithBitmap(graph) : Icon.createWithResource(c, R.drawable.ic_launcher)).build();
