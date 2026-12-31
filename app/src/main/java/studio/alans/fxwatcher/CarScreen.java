@@ -71,6 +71,18 @@ public class CarScreen extends MediaBrowserService {
             }
 
             @Override
+            public void onSkipToQueueItem(long id) {
+                if (!ANDROID_AUTO.equals(session.getCurrentControllerInfo().getPackageName())) return;
+                // Only what is on offer right now: the list may have been drawn before something changed.
+                for (CarRows.Row r : CarRows.actions(input(CarScreen.this))) {
+                    if (r.id.hashCode() == id) {
+                        tapped(r.id);
+                        return;
+                    }
+                }
+            }
+
+            @Override
             public void onPlayFromMediaId(String id, Bundle extras) {
                 if (!ANDROID_AUTO.equals(session.getCurrentControllerInfo().getPackageName())) return;
                 tapped(id);
@@ -79,13 +91,14 @@ public class CarScreen extends MediaBrowserService {
         state(false, false);
         setSessionToken(session.getSessionToken());
         live = this;
+        session.setQueueTitle("Actions");
         main.post(tick);
     }
 
     /** Always paused. The buttons on the player card: how far back the graph goes, and Undo just after "Took 15 g". */
     private void state(boolean undo, boolean graph) {
         PlaybackState.Builder b = new PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)
+                .setActions(PlaybackState.ACTION_PLAY_FROM_MEDIA_ID | PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM)
                 .setState(PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f);
         if (undo) b.addCustomAction(new PlaybackState.CustomAction.Builder(CarRows.UNDO, "Undo 15 g", R.drawable.ic_undo).build());
         if (graph) {
@@ -202,6 +215,13 @@ public class CarScreen extends MediaBrowserService {
                 : CarGraph.card(readings(this), in.now, g.colour, g.title, minutes, 480);
         CarRows.Row full = CarRows.card(in, graph != null);
         state(in.undoable, graph != null);
+        // Android Auto's "up next" list, opened by its own button on the graph page: here it holds the actions.
+        List<MediaSession.QueueItem> queue = new ArrayList<>();
+        for (CarRows.Row r : CarRows.actions(in)) {
+            queue.add(new MediaSession.QueueItem(new MediaDescription.Builder().setMediaId(r.id).setTitle(r.title)
+                    .setSubtitle(r.text).setIconBitmap(badge(r, 96)).build(), r.id.hashCode()));
+        }
+        session.setQueue(queue);
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? full.title : note)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? full.text : graph != null ? in.word : g.title + "  " + in.word)

@@ -92,6 +92,13 @@ final class CarRows {
         return new Row(GLUCOSE, status, "A" + g.text.substring(status.length() + 3), "", g.colour);
     }
 
+    /** Everything that does something: the rows without the reading. */
+    static List<Row> actions(Input in) {
+        List<Row> out = rows(in);
+        out.remove(0);
+        return out;
+    }
+
     static List<Row> rows(Input in) {
         List<Row> out = new ArrayList<>();
         out.add(glucose(in));
