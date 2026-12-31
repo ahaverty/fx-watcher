@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Where glucose has been lately, as a picture: 30 minutes on the car screen's card (or 60 or 15, from the actions list), 15 in the small round picture on
+ * Where glucose has been lately, as a picture: 30 minutes on the car screen's card (or 60 or 15, by its button), 15 in the small round picture on
  * car messages. Android Auto takes only pictures and short text from an app like this, so it is drawn here.
  *
  * Android Auto also picks the size of its own text, so the card has the number and arrow drawn large above the line.
@@ -91,6 +91,13 @@ final class CarGraph {
 
     static Bitmap mini(List<double[]> readings, long now, String colour, int size) {
         return draw(readings, now, colour, "", MINI, size, true);
+    }
+
+    /** Just the colour. */
+    static Bitmap plain(String colour, int size) {
+        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        b.eraseColor(Color.parseColor(colour));
+        return b;
     }
 
     private static Bitmap draw(List<double[]> readings, long now, String colour, String number, long span, int size, boolean mini) {

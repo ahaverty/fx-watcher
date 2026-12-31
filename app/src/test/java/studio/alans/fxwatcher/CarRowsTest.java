@@ -50,10 +50,16 @@ public class CarRowsTest {
     }
 
     @Test
-    public void theActionsLeaveOutTheReading() {
-        for (CarRows.Row r : CarRows.actions(in())) assertFalse(CarRows.GLUCOSE.equals(r.id));
-        assertEquals(CarRows.TOOK, CarRows.actions(in()).get(0).id);
-        assertEquals("Graph: show 60 min", CarRows.range(30).title);
+    public void theButtonsFollowWhatIsGoingOn() {
+        CarRows.Input in = in();
+        assertEquals("[" + CarRows.TOOK + ", " + CarRows.MUTE_1 + ", " + CarRows.RANGE + "]", CarRows.buttons(in, true).toString());
+        in.undoable = true;
+        in.snoozeUntil = in.now + 60_000;
+        assertEquals("[" + CarRows.UNDO + ", " + CarRows.UNMUTE + "]", CarRows.buttons(in, false).toString());
+        in.alarming = true;
+        assertEquals(CarRows.SILENCE, CarRows.buttons(in, false).get(1));
+        in.lowAlarm = true;                                        // a low is never offered a silence here
+        assertEquals(CarRows.UNMUTE, CarRows.buttons(in, false).get(1));
     }
 
     @Test

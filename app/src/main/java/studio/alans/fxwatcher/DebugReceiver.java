@@ -126,6 +126,10 @@ public class DebugReceiver extends BroadcastReceiver {
             Store.log(c, "Driving check test: " + r.kind);
             if (r.kind != DriveCheck.Kind.OK) DriveWatch.mirror(c, CarText.drive(r, false));
         }
+        if (i.hasExtra("art_test")) {
+            CarScreen.artTest = i.getIntExtra("art_test", 0);
+            CarScreen.changed();
+        }
         String graph = i.getStringExtra("graph_test");
         if (graph != null) {
             java.util.List<double[]> g = new java.util.ArrayList<>();

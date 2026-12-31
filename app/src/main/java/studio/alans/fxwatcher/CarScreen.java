@@ -38,6 +38,7 @@ public class CarScreen extends MediaBrowserService {
     private static final long TICK = 60_000L;
     private static final long CONFIRM_FOR = 20_000L;
 
+    static volatile int artTest;
     private static volatile CarScreen live;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -62,19 +63,7 @@ public class CarScreen extends MediaBrowserService {
             @Override
             public void onCustomAction(String action, Bundle extras) {
                 if (!ANDROID_AUTO.equals(session.getCurrentControllerInfo().getPackageName())) return;
-                if (CarRows.UNDO.equals(action)) tapped(action);
-            }
-
-            @Override
-            public void onSkipToQueueItem(long id) {
-                if (!ANDROID_AUTO.equals(session.getCurrentControllerInfo().getPackageName())) return;
-                // Only what is on offer right now: the list may have been drawn before something changed.
-                for (CarRows.Row r : offered(input(CarScreen.this))) {
-                    if (r.id.hashCode() == id) {
-                        tapped(r.id);
-                        return;
-                    }
-                }
+                tapped(action);
             }
 
             @Override
@@ -83,20 +72,31 @@ public class CarScreen extends MediaBrowserService {
                 tapped(id);
             }
         }, main);
-        state(false);
+        state(new ArrayList<>());
         setSessionToken(session.getSessionToken());
         live = this;
-        session.setQueueTitle("Actions");
         main.post(tick);
     }
 
-    /** Always paused. The only button is Undo, just after "Took 15 g": any button here makes Android Auto shrink the picture. */
-    private void state(boolean undo) {
+    /** Always paused. The buttons under the words are the everyday actions; the list has the rest. */
+    private void state(List<String> buttons) {
         PlaybackState.Builder b = new PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY_FROM_MEDIA_ID | PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM)
+                .setActions(PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)
                 .setState(PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f);
-        if (undo) b.addCustomAction(new PlaybackState.CustomAction.Builder(CarRows.UNDO, "Undo 15 g", R.drawable.ic_undo).build());
+        for (String id : buttons) {
+            b.addCustomAction(new PlaybackState.CustomAction.Builder(id, CarRows.buttonName(id), icon(id)).build());
+        }
         session.setPlaybackState(b.build());
+    }
+
+    private static int icon(String id) {
+        switch (id) {
+            case CarRows.TOOK: return R.drawable.ic_took15;
+            case CarRows.UNDO: return R.drawable.ic_undo;
+            case CarRows.UNMUTE: return R.drawable.ic_unmute;
+            case CarRows.RANGE: return R.drawable.ic_range;
+            default: return R.drawable.ic_mute;
+        }
     }
 
     @Override
@@ -189,12 +189,6 @@ public class CarScreen extends MediaBrowserService {
         show(CarRows.confirmation(id, input(this)), CarRows.TOOK.equals(id) ? CarTreat.UNDO_FOR : CONFIRM_FOR);
     }
 
-    private List<CarRows.Row> offered(CarRows.Input in) {
-        List<CarRows.Row> out = CarRows.actions(in);
-        out.add(CarRows.range(minutes));
-        return out;
-    }
-
     private void show(String text, long forMs) {
         confirm = text;
         confirmUntil = System.currentTimeMillis() + forMs;
@@ -207,7 +201,7 @@ public class CarScreen extends MediaBrowserService {
         CarRows.Input in = input(this);
         StringBuilder key = new StringBuilder();
         for (CarRows.Row r : CarRows.rows(in)) key.append(r.id).append(r.title).append(r.text).append(r.colour).append('|');
-        key.append(minutes).append('|').append(in.glucoseAt);                // a new reading moves the graph even when no word changes
+        key.append(artTest).append(minutes).append('|').append(in.glucoseAt);                // a new reading moves the graph even when no word changes
         String note = in.now < confirmUntil ? confirm : "";
         key.append(note);
         if (key.toString().equals(shown)) return;
@@ -216,18 +210,14 @@ public class CarScreen extends MediaBrowserService {
         Bitmap graph = in.stale || in.glucose < 0 ? null
                 : CarGraph.card(readings(this), in.now, g.colour, g.title, minutes, 480);
         CarRows.Row full = CarRows.card(in, graph != null);
-        state(in.undoable);
-        // Android Auto's "up next" list, opened by its own button on the graph page: here it holds the actions.
-        List<MediaSession.QueueItem> queue = new ArrayList<>();
-        for (CarRows.Row r : offered(in)) {
-            queue.add(new MediaSession.QueueItem(new MediaDescription.Builder().setMediaId(r.id).setTitle(r.title)
-                    .setSubtitle(r.text).setIconBitmap(badge(r, 96)).build(), r.id.hashCode()));
-        }
-        session.setQueue(queue);
+        state(CarRows.buttons(in, graph != null));
+        Bitmap front = graph != null ? graph : badge(g, 320), plain = CarGraph.plain(g.colour, 64);
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? full.title : note)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? full.text : graph != null ? in.word : g.title + "  " + in.word)
-                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, graph != null ? graph : badge(g, 320)).build());
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artTest == 2 || artTest == 3 ? plain : front)
+                .putBitmap(MediaMetadata.METADATA_KEY_ART, artTest == 1 || artTest == 2 ? plain : front)
+                .putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, artTest == 1 || artTest == 3 ? plain : front).build());
         notifyChildrenChanged(TAB);
     }
 

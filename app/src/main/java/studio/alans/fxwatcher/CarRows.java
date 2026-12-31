@@ -94,17 +94,24 @@ final class CarRows {
 
     static final String RANGE = "graph_range";
 
-    /** How far back the graph goes: tap for the next one. */
-    static Row range(int minutes) {
-        int next = CarGraph.nextRange(minutes);
-        return new Row(RANGE, "Graph: show " + next + " min", "Showing " + minutes + " min", String.valueOf(next), CalmState.GREY);
+    /** The buttons on the full page, at most three: 15 g (or its undo), the bell, and how far back the graph goes. */
+    static List<String> buttons(Input in, boolean graph) {
+        List<String> out = new ArrayList<>();
+        out.add(in.undoable ? UNDO : TOOK);
+        out.add(in.alarming && !in.lowAlarm ? SILENCE : in.snoozeUntil > in.now ? UNMUTE : MUTE_1);
+        if (graph) out.add(RANGE);
+        return out;
     }
 
-    /** Everything that does something: the rows without the reading. */
-    static List<Row> actions(Input in) {
-        List<Row> out = rows(in);
-        out.remove(0);
-        return out;
+    static String buttonName(String id) {
+        switch (id) {
+            case TOOK: return "Took 15 g glucose";
+            case UNDO: return "Undo 15 g";
+            case SILENCE: return "Silence this alarm";
+            case UNMUTE: return "Cancel mute";
+            case RANGE: return "Change graph time";
+            default: return "Mute 1 hour";
+        }
     }
 
     static List<Row> rows(Input in) {
