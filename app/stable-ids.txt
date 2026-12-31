@@ -1,0 +1,5 @@
+studio.alans.fxwatcher:drawable/ic_took15 = 0x7f0400f1
+studio.alans.fxwatcher:drawable/ic_untook15 = 0x7f0400f2
+studio.alans.fxwatcher:drawable/ic_mute = 0x7f0400f3
+studio.alans.fxwatcher:drawable/ic_unmute = 0x7f0400f4
+studio.alans.fxwatcher:drawable/ic_range = 0x7f0400f5

@@ -3,6 +3,12 @@ plugins {
 }
 
 android {
+    // Fixed numbers for the car page's button icons. Android Auto remembers an icon by its number across app updates,
+    // so without this an update puts one button's picture on another (seen 31 Dec 2026). If you redraw one of them,
+    // give it a new number; never reuse an old one.
+    androidResources {
+        additionalParameters "--stable-ids", file("stable-ids.txt").absolutePath
+    }
     namespace 'studio.alans.fxwatcher'
     compileSdk 34
 
