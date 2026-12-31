@@ -123,7 +123,7 @@ public class DebugReceiver extends BroadcastReceiver {
             for (int k = 0; k < v.length; k++) g.add(new double[]{now - (v.length - 1 - k) * 300_000L, Double.parseDouble(v[k])});
             DriveCheck.Result r = DriveCheck.decide(g, now);
             Store.log(c, "Driving check test: " + r.kind);
-            if (r.kind != DriveCheck.Kind.OK) DriveWatch.mirror(c, DriveCheck.title(r), DriveCheck.text(r, false));
+            if (r.kind != DriveCheck.Kind.OK) DriveWatch.mirror(c, CarText.drive(r, false));
         }
         if (i.getBooleanExtra("pressure_test", false)) Pressure.show(c);
         String overlay = i.getStringExtra("overlay");

@@ -90,8 +90,8 @@ final class DriveWatch {
             dismiss(c);
             alertOver(c);
         } else if (say != null && enabled(p)) {
-            Store.log(c, "Driving check: " + DriveCheck.title(say.result) + ". " + DriveCheck.text(say.result, say.moving));
-            show(c, ID, DriveCheck.title(say.result), DriveCheck.text(say.result, say.moving));
+            Store.log(c, "Driving check: " + CarText.drive(say.result, say.moving));
+            show(c, ID, CarText.drive(say.result, say.moving));
         }
     }
 
@@ -110,13 +110,13 @@ final class DriveWatch {
     }
 
     /** Low coming and Treat early, repeated in the car. Not tied to the driving check's own switch. */
-    static void mirror(Context c, String title, String text) {
-        if (inCar(c)) show(c, ID, title, text);
+    static void mirror(Context c, String text) {
+        if (inCar(c)) show(c, ID, text);
     }
 
     /** An alarm or warning from Monitor, repeated in the car. Its own id, so a battery warning can't replace a low note. */
     static void alert(Context c, Monitor.Problem pr) {
-        if (inCar(c)) show(c, ID_ALERT, pr.title, pr.detail);
+        if (inCar(c)) show(c, ID_ALERT, CarText.alert(pr.code, pr.title));
     }
 
     static void alertOver(Context c) {
@@ -143,7 +143,7 @@ final class DriveWatch {
     }
 
     /** A message, which is what Android Auto needs, with the reply and mark-as-read actions it insists on. */
-    static void show(Context c, int id, String title, String text) {
+    static void show(Context c, int id, String text) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel ch = new NotificationChannel(CH, "In the car", NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("Driving check, and low warnings repeated on the car screen. Only while Android Auto is connected.");
@@ -165,8 +165,8 @@ final class DriveWatch {
         nm.cancel(id);                           // so a second message is announced, not folded into the first
         nm.notify(id, new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setStyle(new Notification.MessagingStyle(me).addMessage(title + ". " + text, System.currentTimeMillis(), bot))
-                .setContentTitle(title)
+                .setStyle(new Notification.MessagingStyle(me).addMessage(text, System.currentTimeMillis(), bot))
+                .setContentTitle("FX Watcher")
                 .setContentText(text)
                 .setCategory(Notification.CATEGORY_MESSAGE)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)

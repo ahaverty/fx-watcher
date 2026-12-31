@@ -1,7 +1,6 @@
 package studio.alans.fxwatcher;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Is glucose fit for driving? The rules only, pure Java so they are unit tested (DriveWatch runs them).
@@ -69,27 +68,8 @@ final class DriveCheck {
         return r;
     }
 
-    static String title(Result r) {
-        switch (r.kind) {
-            case NO_DATA: return "No glucose reading";
-            case WAIT: return "Recent low";
-            default: return String.format(Locale.US, "Glucose %.1f", r.glucose) + (r.falling ? " and falling" : "");
-        }
-    }
-
-    /** moving: this is a check during the drive, not at the start of it. */
-    static String text(Result r, boolean moving) {
-        switch (r.kind) {
-            case NO_DATA: return moving ? "Stop when it's safe and check." : "Check before you drive.";
-            case LOW: return moving ? "Stop when it's safe and treat the low." : "Don't drive yet. Treat the low first.";
-            case WAIT: return wait(r) + ".";
-            case SNACK: return moving ? "Have a snack." : "Have a snack before you drive.";
-            default: return "";
-        }
-    }
-
-    private static String wait(Result r) {
-        return r.okFrom > 0 ? "OK to drive from " + Store.hm(r.okFrom) : "Wait until 45 min after you're back above 5";
+    static String wait(Result r) {
+        return r.okFrom > 0 ? "OK to drive from " + Store.hm(r.okFrom) : "Wait for 45 min above 5";
     }
 
     /** For the glucose row on the car screen: only a low or the wait after one, else "". */

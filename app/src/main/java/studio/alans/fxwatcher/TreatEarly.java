@@ -200,6 +200,7 @@ final class TreatEarly {
             Store.logCam(c, "Treat early sent (" + d.why + "), " + d.grams + " g");
             String text = text(d.aheadMin, d.grams) + Pressure.line(c, now);
             show(c, title(d.glucose), text);
+            DriveWatch.mirror(c, CarText.treatEarly(d.glucose, d.grams));
             CamapsListener.cancelCopilotLow(c);
             note(c, title(d.glucose) + ". " + text, now);
         } else if (d.action == Action.CLEAR) {
@@ -263,7 +264,6 @@ final class TreatEarly {
                 .addAction(new Notification.Action.Builder(icon, "Took " + BIG_G + " g", took(c, BIG_G, REQ_BIG)).build())
                 .addAction(new Notification.Action.Builder(icon, "Not now", notNow).build());
         c.getSystemService(NotificationManager.class).notify(ID, b.build());
-        DriveWatch.mirror(c, title, text);
     }
 
     static void dismiss(Context c) {
@@ -302,5 +302,6 @@ final class TreatEarly {
     /** What it looks like, for the settings test button and adb. Nothing is saved or sent. */
     static void test(Context c) {
         show(c, title(5.1), text(15, SMALL_G));
+        DriveWatch.mirror(c, CarText.treatEarly(5.1, SMALL_G));
     }
 }
