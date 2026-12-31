@@ -81,8 +81,8 @@ final class CarGraph {
         Canvas cv = new Canvas(b);
         cv.drawColor(BACK);
         float u = size / 100f;
-        // The mini one is cropped to a circle, so it keeps to the middle.
-        RectF box = mini ? new RectF(17 * u, 20 * u, 80 * u, 80 * u) : new RectF(5 * u, 7 * u, 91 * u, 86 * u);
+        // The mini one is cropped to a circle, with the app's badge over its bottom right.
+        RectF box = mini ? new RectF(13 * u, 24 * u, 70 * u, 60 * u) : new RectF(5 * u, 7 * u, 91 * u, 86 * u);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         if (s[0] < LOW) {
