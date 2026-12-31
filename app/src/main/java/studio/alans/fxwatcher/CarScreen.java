@@ -38,7 +38,6 @@ public class CarScreen extends MediaBrowserService {
     private static final long TICK = 60_000L;
     private static final long CONFIRM_FOR = 20_000L;
 
-    private static final String RANGE = "graph_range";
     private static volatile CarScreen live;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -64,17 +63,13 @@ public class CarScreen extends MediaBrowserService {
             public void onCustomAction(String action, Bundle extras) {
                 if (!ANDROID_AUTO.equals(session.getCurrentControllerInfo().getPackageName())) return;
                 if (CarRows.UNDO.equals(action)) tapped(action);
-                if (RANGE.equals(action)) {
-                    minutes = CarGraph.nextRange(minutes);
-                    update();
-                }
             }
 
             @Override
             public void onSkipToQueueItem(long id) {
                 if (!ANDROID_AUTO.equals(session.getCurrentControllerInfo().getPackageName())) return;
                 // Only what is on offer right now: the list may have been drawn before something changed.
-                for (CarRows.Row r : CarRows.actions(input(CarScreen.this))) {
+                for (CarRows.Row r : offered(input(CarScreen.this))) {
                     if (r.id.hashCode() == id) {
                         tapped(r.id);
                         return;
@@ -88,23 +83,19 @@ public class CarScreen extends MediaBrowserService {
                 tapped(id);
             }
         }, main);
-        state(false, false);
+        state(false);
         setSessionToken(session.getSessionToken());
         live = this;
         session.setQueueTitle("Actions");
         main.post(tick);
     }
 
-    /** Always paused. The buttons on the player card: how far back the graph goes, and Undo just after "Took 15 g". */
-    private void state(boolean undo, boolean graph) {
+    /** Always paused. The only button is Undo, just after "Took 15 g": any button here makes Android Auto shrink the picture. */
+    private void state(boolean undo) {
         PlaybackState.Builder b = new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY_FROM_MEDIA_ID | PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM)
                 .setState(PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f);
         if (undo) b.addCustomAction(new PlaybackState.CustomAction.Builder(CarRows.UNDO, "Undo 15 g", R.drawable.ic_undo).build());
-        if (graph) {
-            b.addCustomAction(new PlaybackState.CustomAction.Builder(RANGE,
-                    "Show " + CarGraph.nextRange(minutes) + " min", R.drawable.ic_range).build());
-        }
         session.setPlaybackState(b.build());
     }
 
@@ -166,6 +157,11 @@ public class CarScreen extends MediaBrowserService {
 
     private void tapped(String id) {
         if (id == null) return;
+        if (CarRows.RANGE.equals(id)) {
+            minutes = CarGraph.nextRange(minutes);
+            update();
+            return;
+        }
         double hours = CarRows.hours(id);
         long now = System.currentTimeMillis();
         if (hours > 0) {
@@ -193,6 +189,12 @@ public class CarScreen extends MediaBrowserService {
         show(CarRows.confirmation(id, input(this)), CarRows.TOOK.equals(id) ? CarTreat.UNDO_FOR : CONFIRM_FOR);
     }
 
+    private List<CarRows.Row> offered(CarRows.Input in) {
+        List<CarRows.Row> out = CarRows.actions(in);
+        out.add(CarRows.range(minutes));
+        return out;
+    }
+
     private void show(String text, long forMs) {
         confirm = text;
         confirmUntil = System.currentTimeMillis() + forMs;
@@ -214,10 +216,10 @@ public class CarScreen extends MediaBrowserService {
         Bitmap graph = in.stale || in.glucose < 0 ? null
                 : CarGraph.card(readings(this), in.now, g.colour, g.title, minutes, 480);
         CarRows.Row full = CarRows.card(in, graph != null);
-        state(in.undoable, graph != null);
+        state(in.undoable);
         // Android Auto's "up next" list, opened by its own button on the graph page: here it holds the actions.
         List<MediaSession.QueueItem> queue = new ArrayList<>();
-        for (CarRows.Row r : CarRows.actions(in)) {
+        for (CarRows.Row r : offered(in)) {
             queue.add(new MediaSession.QueueItem(new MediaDescription.Builder().setMediaId(r.id).setTitle(r.title)
                     .setSubtitle(r.text).setIconBitmap(badge(r, 96)).build(), r.id.hashCode()));
         }

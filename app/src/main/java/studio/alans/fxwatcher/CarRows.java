@@ -92,6 +92,14 @@ final class CarRows {
         return new Row(GLUCOSE, status, "A" + g.text.substring(status.length() + 3), "", g.colour);
     }
 
+    static final String RANGE = "graph_range";
+
+    /** How far back the graph goes: tap for the next one. */
+    static Row range(int minutes) {
+        int next = CarGraph.nextRange(minutes);
+        return new Row(RANGE, "Graph: show " + next + " min", "Showing " + minutes + " min", String.valueOf(next), CalmState.GREY);
+    }
+
     /** Everything that does something: the rows without the reading. */
     static List<Row> actions(Input in) {
         List<Row> out = rows(in);

@@ -50,6 +50,13 @@ public class CarRowsTest {
     }
 
     @Test
+    public void theActionsLeaveOutTheReading() {
+        for (CarRows.Row r : CarRows.actions(in())) assertFalse(CarRows.GLUCOSE.equals(r.id));
+        assertEquals(CarRows.TOOK, CarRows.actions(in()).get(0).id);
+        assertEquals("Graph: show 60 min", CarRows.range(30).title);
+    }
+
+    @Test
     public void theFullPageSaysTheNumberOnce() {
         CarRows.Input in = in();
         assertEquals("Steady", CarRows.card(in, true).title);

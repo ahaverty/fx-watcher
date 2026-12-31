@@ -59,7 +59,7 @@ All times and thresholds can be changed in the app.
   CamAPS's own alerts are not muted. To see it, open Android Auto's settings, tap **Version and permission
   info** 10 times, then in the menu's **Developer settings** turn on **Unknown sources**, and tick FX Watcher
   under **Customise launcher**. Android Auto treats it as a media app, but it plays nothing.
-  Tap the glucose row for a graph of the last 30 minutes (its clock button switches to 60 or 15). **Took 15 g glucose** logs a low treatment in FX Watcher and as a `#hypo` note in Nightscout, not in CamAPS;
+  Tap the glucose row for a graph of the last 30 minutes (the list button there has the actions, and 60 or 15 minutes). **Took 15 g glucose** logs a low treatment in FX Watcher and as a `#hypo` note in Nightscout, not in CamAPS;
   Undo works for 2 minutes.
 - **Driving check** (Android Auto connected, on by default): when you set off and every 2 hours, a message only
   if glucose is 5.0 or less or heading there, under 4.0, missing, or back above 5.0 for less than 45 minutes

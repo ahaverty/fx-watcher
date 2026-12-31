@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Where glucose has been lately, as a picture: 30 minutes on the car screen's card (or 60 or 15, by its button), 15 in the small round picture on
+ * Where glucose has been lately, as a picture: 30 minutes on the car screen's card (or 60 or 15, from the actions list), 15 in the small round picture on
  * car messages. Android Auto takes only pictures and short text from an app like this, so it is drawn here.
  *
  * Android Auto also picks the size of its own text, so the card has the number and arrow drawn large above the line.
@@ -32,7 +32,7 @@ final class CarGraph {
     static final int CARD_MIN = 30;
     static final double LOW = 3.9;
 
-    /** The button on the card: 30, 60, 15 and round again. Three, so it is never more than two taps while driving. */
+    /** 30, 60, 15 and round again. */
     static int nextRange(int minutes) {
         return minutes == 30 ? 60 : minutes == 60 ? 15 : 30;
     }
@@ -107,7 +107,7 @@ final class CarGraph {
         cv.drawRect(0, 0, size, size, p);
 
         // The mini one is cropped to a circle, with the app's badge over its bottom right.
-        RectF box = mini ? new RectF(4 * u, 26 * u, 70 * u, 60 * u) : new RectF(0, 46 * u, 86 * u, 82 * u);
+        RectF box = mini ? new RectF(4 * u, 26 * u, 70 * u, 60 * u) : new RectF(0, 56 * u, 88 * u, 86 * u);
         if (!mini && s[0] < LOW) {
             float y = y(LOW, s, box);
             p.setShader(null);
@@ -126,10 +126,19 @@ final class CarGraph {
             p.setColor(Color.WHITE);
             p.setTextAlign(Paint.Align.LEFT);
             p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            p.setTextSize(30 * u);
-            float wide = p.measureText(number);
-            if (wide > 88 * u) p.setTextSize(30 * u * 88 * u / wide);
-            cv.drawText(number, 6 * u, 33 * u, p);
+            // The number as big as the width allows, the arrow after it a little smaller.
+            int gap = number.indexOf(' ');
+            String value = gap < 0 ? number : number.substring(0, gap), arrow = gap < 0 ? "" : number.substring(gap + 1);
+            float big = 50 * u;
+            p.setTextSize(big);
+            float digits = p.measureText(value);
+            p.setTextSize(big * 0.6f);
+            float all = digits + (arrow.isEmpty() ? 0 : 3 * u + p.measureText(arrow));
+            float fit = Math.min(1, 91 * u / all);
+            p.setTextSize(big * 0.6f * fit);
+            cv.drawText(arrow, 5 * u + (digits + 3 * u) * fit, 41 * u, p);
+            p.setTextSize(big * fit);
+            cv.drawText(value, 5 * u, 45 * u, p);
             p.setTypeface(null);
         }
 
@@ -181,6 +190,7 @@ final class CarGraph {
             p.setAlpha(170);
             p.setTextSize(7.5f * u);
             p.setTextAlign(Paint.Align.LEFT);
+            p.setTextSize(8 * u);
             cv.drawText(span / MIN + " min", 6 * u, 94 * u, p);
         }
         return b;
