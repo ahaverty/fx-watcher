@@ -110,7 +110,7 @@ final class CarGraph {
             p.setAlpha(170);
             p.setTextSize(7.5f * u);
             p.setTextAlign(Paint.Align.RIGHT);
-            cv.drawText("3.9", 95 * u, y + 8.5f * u, p);
+            cv.drawText("under 3.9", 94 * u, 94 * u, p);      // in the corner, clear of the newest reading
         }
 
         double[] m = slopes(w);
