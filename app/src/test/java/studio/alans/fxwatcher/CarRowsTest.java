@@ -2,6 +2,7 @@ package studio.alans.fxwatcher;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -46,6 +47,20 @@ public class CarRowsTest {
         assertEquals("Steady, at " + Store.hm(in.glucoseAt), CarRows.glucose(in).text);
         in.iob = Double.NaN;
         assertEquals("Steady, at " + Store.hm(in.glucoseAt), CarRows.glucose(in).text);
+    }
+
+    @Test
+    public void theFullPagePutsTheStatusOnTheBigLine() {
+        CarRows.Input in = in();
+        assertEquals(CarRows.glucose(in).title + "  Steady", CarRows.card(in).title);
+        assertTrue(CarRows.card(in).text.startsWith("at " + Store.hm(in.glucoseAt)));
+        in.word = "";
+        assertEquals(CarRows.glucose(in).title, CarRows.card(in).title);
+        in.word = "Steady";
+        in.drive = "OK to drive from 18:20";
+        assertEquals(CarRows.glucose(in).text, CarRows.card(in).text);
+        in.stale = true;
+        assertEquals("No glucose", CarRows.card(in).title);
     }
 
     @Test

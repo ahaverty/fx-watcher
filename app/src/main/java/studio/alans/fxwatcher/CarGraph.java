@@ -8,13 +8,16 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Where glucose has been lately, as a picture: 30 minutes on the car screen's card, 15 in the small round picture on
+ * Where glucose has been lately, as a picture: 30 minutes on the car screen's card (or 60 or 15, by its button), 15 in the small round picture on
  * car messages. Android Auto takes only pictures and short text from an app like this, so it is drawn here.
+ *
+ * Android Auto also picks the size of its own text, so the card has the number and arrow drawn large above the line.
  *
  * The background is the state's own colour (the one the plain disc had) and the line is white, so the colour is
  * what you see first and the shape second. The line goes through every reading without inventing a peak or a dip, a
@@ -25,8 +28,14 @@ final class CarGraph {
 
     private CarGraph() { }
 
-    static final long MIN = 60_000L, CARD = 30 * MIN, MINI = 15 * MIN, GAP = 12 * MIN;
+    static final long MIN = 60_000L, MINI = 15 * MIN, GAP = 12 * MIN;
+    static final int CARD_MIN = 30;
     static final double LOW = 3.9;
+
+    /** The button on the card: 30, 60, 15 and round again. Three, so it is never more than two taps while driving. */
+    static int nextRange(int minutes) {
+        return minutes == 30 ? 60 : minutes == 60 ? 15 : 30;
+    }
 
     /** Readings in the span; a few minutes before it are kept, so the line comes in from the left edge. */
     static List<double[]> window(List<double[]> readings, long now, long span) {
@@ -76,16 +85,15 @@ final class CarGraph {
     }
 
     /** The card's picture; null when there is nothing honest to draw. */
-    static Bitmap card(List<double[]> readings, long now, String colour, int size) {
-        return draw(readings, now, colour, size, false);
+    static Bitmap card(List<double[]> readings, long now, String colour, String number, int minutes, int size) {
+        return draw(readings, now, colour, number, minutes * MIN, size, false);
     }
 
     static Bitmap mini(List<double[]> readings, long now, String colour, int size) {
-        return draw(readings, now, colour, size, true);
+        return draw(readings, now, colour, "", MINI, size, true);
     }
 
-    private static Bitmap draw(List<double[]> readings, long now, String colour, int size, boolean mini) {
-        long span = mini ? MINI : CARD;
+    private static Bitmap draw(List<double[]> readings, long now, String colour, String number, long span, int size, boolean mini) {
         List<double[]> w = window(readings, now, span);
         if (!drawable(w, now)) return null;
         double[] s = scale(w, mini ? 3 : 4, !mini);
@@ -99,7 +107,7 @@ final class CarGraph {
         cv.drawRect(0, 0, size, size, p);
 
         // The mini one is cropped to a circle, with the app's badge over its bottom right.
-        RectF box = mini ? new RectF(4 * u, 26 * u, 70 * u, 60 * u) : new RectF(0, 22 * u, 86 * u, 76 * u);
+        RectF box = mini ? new RectF(4 * u, 26 * u, 70 * u, 60 * u) : new RectF(0, 46 * u, 86 * u, 82 * u);
         if (!mini && s[0] < LOW) {
             float y = y(LOW, s, box);
             p.setShader(null);
@@ -111,6 +119,18 @@ final class CarGraph {
             p.setTextSize(7.5f * u);
             p.setTextAlign(Paint.Align.RIGHT);
             cv.drawText("under 3.9", 94 * u, 94 * u, p);      // in the corner, clear of the newest reading
+        }
+
+        if (!mini) {
+            p.setShader(null);
+            p.setColor(Color.WHITE);
+            p.setTextAlign(Paint.Align.LEFT);
+            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            p.setTextSize(30 * u);
+            float wide = p.measureText(number);
+            if (wide > 88 * u) p.setTextSize(30 * u * 88 * u / wide);
+            cv.drawText(number, 6 * u, 33 * u, p);
+            p.setTypeface(null);
         }
 
         double[] m = slopes(w);
@@ -161,7 +181,7 @@ final class CarGraph {
             p.setAlpha(170);
             p.setTextSize(7.5f * u);
             p.setTextAlign(Paint.Align.LEFT);
-            cv.drawText("30 min", 6 * u, 94 * u, p);
+            cv.drawText(span / MIN + " min", 6 * u, 94 * u, p);
         }
         return b;
     }

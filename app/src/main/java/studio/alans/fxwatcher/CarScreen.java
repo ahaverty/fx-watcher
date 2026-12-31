@@ -38,6 +38,7 @@ public class CarScreen extends MediaBrowserService {
     private static final long TICK = 60_000L;
     private static final long CONFIRM_FOR = 20_000L;
 
+    private static final String RANGE = "graph_range";
     private static volatile CarScreen live;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -46,6 +47,7 @@ public class CarScreen extends MediaBrowserService {
     private String confirm = "";
     private long confirmUntil;
     private boolean connected;
+    private int minutes = CarGraph.CARD_MIN;      // in memory only, so each drive starts on the usual one
 
     /** Something changed (a reading, a mute, an alarm). Cheap when no car is connected; any thread. */
     static void changed() {
@@ -62,6 +64,10 @@ public class CarScreen extends MediaBrowserService {
             public void onCustomAction(String action, Bundle extras) {
                 if (!ANDROID_AUTO.equals(session.getCurrentControllerInfo().getPackageName())) return;
                 if (CarRows.UNDO.equals(action)) tapped(action);
+                if (RANGE.equals(action)) {
+                    minutes = CarGraph.nextRange(minutes);
+                    update();
+                }
             }
 
             @Override
@@ -70,18 +76,22 @@ public class CarScreen extends MediaBrowserService {
                 tapped(id);
             }
         }, main);
-        state(false);
+        state(false, false);
         setSessionToken(session.getSessionToken());
         live = this;
         main.post(tick);
     }
 
-    /** Always paused. The only button on the player card is Undo, just after "Took 15 g". */
-    private void state(boolean undo) {
+    /** Always paused. The buttons on the player card: how far back the graph goes, and Undo just after "Took 15 g". */
+    private void state(boolean undo, boolean graph) {
         PlaybackState.Builder b = new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)
                 .setState(PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f);
         if (undo) b.addCustomAction(new PlaybackState.CustomAction.Builder(CarRows.UNDO, "Undo 15 g", R.drawable.ic_undo).build());
+        if (graph) {
+            b.addCustomAction(new PlaybackState.CustomAction.Builder(RANGE,
+                    "Show " + CarGraph.nextRange(minutes) + " min", R.drawable.ic_range).build());
+        }
         session.setPlaybackState(b.build());
     }
 
@@ -182,17 +192,19 @@ public class CarScreen extends MediaBrowserService {
         CarRows.Input in = input(this);
         StringBuilder key = new StringBuilder();
         for (CarRows.Row r : CarRows.rows(in)) key.append(r.id).append(r.title).append(r.text).append(r.colour).append('|');
-        key.append(in.glucoseAt);                // a new reading moves the graph even when no word changes
+        key.append(minutes).append('|').append(in.glucoseAt);                // a new reading moves the graph even when no word changes
         String note = in.now < confirmUntil ? confirm : "";
         key.append(note);
         if (key.toString().equals(shown)) return;
         shown = key.toString();
         CarRows.Row g = CarRows.glucose(in);
-        Bitmap graph = CarGraph.card(readings(this), in.now, g.colour, 480);
-        state(in.undoable);
+        Bitmap graph = in.stale || in.glucose < 0 ? null
+                : CarGraph.card(readings(this), in.now, g.colour, g.title, minutes, 480);
+        CarRows.Row full = CarRows.card(in);
+        state(in.undoable, graph != null);
         session.setMetadata(new MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? g.title : note)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? g.text : g.title + "  " + in.word)
+                .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? full.title : note)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? full.text : g.title + "  " + in.word)
                 .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, graph != null ? graph : badge(g, 320)).build());
         notifyChildrenChanged(TAB);
     }

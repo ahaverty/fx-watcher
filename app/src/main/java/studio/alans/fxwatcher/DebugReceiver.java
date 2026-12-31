@@ -132,7 +132,7 @@ public class DebugReceiver extends BroadcastReceiver {
             String[] v = graph.split(",");
             long now = System.currentTimeMillis();
             for (int k = 1; k < v.length; k++) g.add(new double[]{now - (v.length - 1 - k) * 60_000L, Double.parseDouble(v[k])});
-            save(c, "graph-card.png", CarGraph.card(g, now, v[0], 480));
+            save(c, "graph-card.png", CarGraph.card(g, now, v[0], v[v.length - 1] + " \u2198", CarGraph.CARD_MIN, 480));
             save(c, "graph-mini.png", CarGraph.mini(g, now, v[0], 192));
         }
         if (i.getBooleanExtra("pressure_test", false)) Pressure.show(c);

@@ -21,9 +21,16 @@ public class CarGraphTest {
 
     @Test
     public void onlyTheLastHalfHour() {
-        List<double[]> w = CarGraph.window(g(9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 6, 6), NOW, CarGraph.CARD);
+        List<double[]> w = CarGraph.window(g(9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 6, 6), NOW, 30 * MIN);
         assertEquals(8, w.size());
         assertEquals(NOW - 35 * MIN, w.get(0)[0], 0);     // one from just before, for the left edge
+    }
+
+    @Test
+    public void theButtonGoesRoundAndBackToTheUsual() {
+        assertEquals(60, CarGraph.nextRange(CarGraph.CARD_MIN));
+        assertEquals(15, CarGraph.nextRange(60));
+        assertEquals(30, CarGraph.nextRange(15));
     }
 
     @Test

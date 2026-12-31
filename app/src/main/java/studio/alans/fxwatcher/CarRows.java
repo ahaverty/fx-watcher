@@ -81,6 +81,13 @@ final class CarRows {
         return new Row(GLUCOSE, String.format(Locale.US, "%.1f", in.glucose) + arrow(in.trend), text.toString(), "", in.colour);
     }
 
+    /** The full page: the status shares the big line with the number, and the small line is just the time. */
+    static Row card(Input in) {
+        Row g = glucose(in);
+        if (in.stale || in.glucose < 0 || !in.drive.isEmpty() || in.word.isEmpty()) return g;
+        return new Row(GLUCOSE, g.title + "  " + in.word, g.text.substring(in.word.length() + 2), "", g.colour);
+    }
+
     static List<Row> rows(Input in) {
         List<Row> out = new ArrayList<>();
         out.add(glucose(in));
