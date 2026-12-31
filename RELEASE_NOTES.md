@@ -11,7 +11,7 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
-**New in v3.27.2:** Messages on the car screen are titled with what they are about (Glucose, Pump, Phone or CamAPS) instead of FX Watcher.
+**New in v3.27.2:** Messages on the car screen have a title that says what is happening ("Low: 3.8") with what to do under it, instead of FX Watcher.
 
 **New in v3.27.1:** Messages on the car screen are shorter, with what to do up front, so Android Auto doesn't cut them off. The phone keeps the full text.
 

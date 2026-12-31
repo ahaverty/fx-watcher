@@ -90,8 +90,9 @@ final class DriveWatch {
             dismiss(c);
             alertOver(c);
         } else if (say != null && enabled(p)) {
-            Store.log(c, "Driving check: " + CarText.drive(say.result, say.moving));
-            show(c, ID, CarText.GLUCOSE, CarText.drive(say.result, say.moving));
+            CarText t = CarText.drive(say.result, say.moving);
+            Store.log(c, "Driving check: " + t.title + ". " + t.text);
+            show(c, ID, t);
         }
     }
 
@@ -110,13 +111,13 @@ final class DriveWatch {
     }
 
     /** Low coming and Treat early, repeated in the car. Not tied to the driving check's own switch. */
-    static void mirror(Context c, String text) {
-        if (inCar(c)) show(c, ID, CarText.GLUCOSE, text);
+    static void mirror(Context c, CarText t) {
+        if (inCar(c)) show(c, ID, t);
     }
 
     /** An alarm or warning from Monitor, repeated in the car. Its own id, so a battery warning can't replace a low note. */
     static void alert(Context c, Monitor.Problem pr) {
-        if (inCar(c)) show(c, ID_ALERT, CarText.about(pr.code), CarText.alert(pr.code, pr.title));
+        if (inCar(c)) show(c, ID_ALERT, CarText.alert(pr.code, pr.title));
     }
 
     static void alertOver(Context c) {
@@ -143,7 +144,7 @@ final class DriveWatch {
     }
 
     /** A message, which is what Android Auto needs, with the reply and mark-as-read actions it insists on. */
-    static void show(Context c, int id, String from, String text) {
+    static void show(Context c, int id, CarText t) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel ch = new NotificationChannel(CH, "In the car", NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("Driving check, and low warnings repeated on the car screen. Only while Android Auto is connected.");
@@ -155,7 +156,7 @@ final class DriveWatch {
         noUi.putBoolean(SHOWS_UI, false);
         Icon icon = Icon.createWithResource(c, R.drawable.ic_stat);
         Person me = new Person.Builder().setName("You").build();
-        Person bot = new Person.Builder().setName(from)
+        Person bot = new Person.Builder().setName(t.title)
                 .setIcon(Icon.createWithResource(c, R.drawable.ic_launcher)).build();
         Notification.Action reply = new Notification.Action.Builder(icon, "Reply", dismissed(c, id, 1, PendingIntent.FLAG_MUTABLE))
                 .addRemoteInput(new RemoteInput.Builder(Alerts.KEY_REPLY).setLabel("OK").build())
@@ -165,9 +166,9 @@ final class DriveWatch {
         nm.cancel(id);                           // so a second message is announced, not folded into the first
         nm.notify(id, new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setStyle(new Notification.MessagingStyle(me).addMessage(text, System.currentTimeMillis(), bot))
-                .setContentTitle(from)
-                .setContentText(text)
+                .setStyle(new Notification.MessagingStyle(me).addMessage(t.text, System.currentTimeMillis(), bot))
+                .setContentTitle(t.title)
+                .setContentText(t.text)
                 .setCategory(Notification.CATEGORY_MESSAGE)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)

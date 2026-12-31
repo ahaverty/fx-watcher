@@ -50,8 +50,8 @@ public class DriveCheckTest {
         assertEquals(DriveCheck.Kind.SNACK, kind(7.0, 6.6, 6.2, 5.8));    // 0.08 a minute: 4.6 in 15 min
         assertEquals(DriveCheck.Kind.OK, kind(9.2, 8.8, 8.4, 8.0));
         assertEquals(DriveCheck.Kind.OK, kind(4.8, 5.0, 5.2, 5.4));
-        assertEquals("5.8 and falling. Have a snack before driving.",
-                CarText.drive(DriveCheck.decide(g(7.0, 6.6, 6.2, 5.8), NOW), false));
+        assertEquals("5.8 and falling. Have a snack before driving.", 
+                say(CarText.drive(DriveCheck.decide(g(7.0, 6.6, 6.2, 5.8), NOW), false)));
     }
 
     @Test
@@ -88,7 +88,7 @@ public class DriveCheckTest {
         DriveCheck.Say s = DriveCheck.step(st, true, r(DriveCheck.Kind.SNACK), NOW);
         assertNotNull(s);
         assertFalse(s.moving);
-        assertEquals("4.8. Have a snack before driving.", CarText.drive(s.result, s.moving));
+        assertEquals("Glucose 4.8. Have a snack before driving.", say(CarText.drive(s.result, s.moving)));
         st = DriveCheck.State.load(st.save());
         DriveCheck.step(st, false, r(DriveCheck.Kind.SNACK), NOW + 2 * MIN);
         assertNull(DriveCheck.step(st, true, r(DriveCheck.Kind.SNACK), NOW + 4 * MIN));      // dropped cable
@@ -102,7 +102,7 @@ public class DriveCheckTest {
         assertNull(DriveCheck.step(st, true, r(DriveCheck.Kind.OK), NOW));
         DriveCheck.Say s = DriveCheck.step(st, true, r(DriveCheck.Kind.LOW), NOW + 30 * MIN);
         assertNotNull(s);
-        assertEquals("Low, 4.8. Stop when it's safe and treat it.", CarText.drive(s.result, s.moving));
+        assertEquals("Low: 4.8. Stop when it's safe and treat it.", say(CarText.drive(s.result, s.moving)));
         assertNull(DriveCheck.step(st, true, r(DriveCheck.Kind.LOW), NOW + 35 * MIN));
         assertNotNull(DriveCheck.step(st, true, r(DriveCheck.Kind.LOW), NOW + 60 * MIN));
     }
@@ -117,28 +117,36 @@ public class DriveCheckTest {
 
     @Test
     public void carMessagesFitOnOneLine() {
-        List<String> all = new ArrayList<>();
+        List<CarText> all = new ArrayList<>();
         for (DriveCheck.Kind k : DriveCheck.Kind.values()) {
             for (long from : new long[]{0, NOW}) {
                 DriveCheck.Result r = r(k);
                 r.falling = true;
                 r.okFrom = from;
+                if (k == DriveCheck.Kind.OK) {
+                    assertNull(CarText.drive(r, true));
+                    continue;
+                }
                 all.add(CarText.drive(r, true));
                 all.add(CarText.drive(r, false));
             }
         }
-        assertEquals("Glucose", CarText.about("LOW"));
-        assertEquals("Pump", CarText.about("PUMP"));
-        assertEquals("CamAPS", CarText.about("SIGNAL"));
         all.add(CarText.treatEarly(5.1, 10));
         all.add(CarText.lowComing(true));
         all.add(CarText.lowComing(false));
-        assertEquals("Urgent low: 2.9. Treat now.", CarText.alert("LOW", "Urgent low: 2.9"));
-        assertEquals("Phone battery 12%. Plug it in.", CarText.alert("BATTERY", "Phone battery 12%, not charging"));
-        assertEquals("Pump link off for 25 min. Check CamAPS.", CarText.alert("PUMP", "Pump link off for 25 min"));
+        assertEquals("Urgent low: 2.9. Treat now.", say(CarText.alert("LOW", "Urgent low: 2.9")));
+        assertEquals("Phone battery 12%. Plug it in.", say(CarText.alert("BATTERY", "Phone battery 12%, not charging")));
+        assertEquals("Pump link off for 25 min. Check CamAPS.", say(CarText.alert("PUMP", "Pump link off for 25 min")));
         all.add(CarText.alert("SIGNAL", "Auto mode: something CamAPS says that goes on and on and on"));
         all.add(CarText.alert("TREAT", "Still low: treating isn't enough"));
-        for (String s : all) assertTrue(s, s.length() <= CarText.MAX);
+        for (CarText t : all) {
+            assertTrue(t.title, t.title.length() <= CarText.MAX_TITLE);
+            assertTrue(t.text, t.text.length() <= CarText.MAX_TEXT);
+        }
+    }
+
+    private static String say(CarText t) {
+        return t.title + ". " + t.text;
     }
 
     @Test
