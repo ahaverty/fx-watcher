@@ -81,11 +81,15 @@ final class CarRows {
         return new Row(GLUCOSE, String.format(Locale.US, "%.1f", in.glucose) + arrow(in.trend), text.toString(), "", in.colour);
     }
 
-    /** The full page: the status shares the big line with the number, and the small line is just the time. */
-    static Row card(Input in) {
+    /**
+     * The full page. When the picture has the number (the graph), the words don't repeat it: the status is the big
+     * line and the time the small one. Without a graph the number is here.
+     */
+    static Row card(Input in, boolean numberInPicture) {
         Row g = glucose(in);
-        if (in.stale || in.glucose < 0 || !in.drive.isEmpty() || in.word.isEmpty()) return g;
-        return new Row(GLUCOSE, g.title + "  " + in.word, g.text.substring(in.word.length() + 2), "", g.colour);
+        String status = in.drive.isEmpty() ? in.word : in.drive;
+        if (!numberInPicture || in.stale || in.glucose < 0 || status.isEmpty()) return g;
+        return new Row(GLUCOSE, status, "A" + g.text.substring(status.length() + 3), "", g.colour);
     }
 
     static List<Row> rows(Input in) {

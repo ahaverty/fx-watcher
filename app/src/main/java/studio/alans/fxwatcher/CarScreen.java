@@ -200,11 +200,11 @@ public class CarScreen extends MediaBrowserService {
         CarRows.Row g = CarRows.glucose(in);
         Bitmap graph = in.stale || in.glucose < 0 ? null
                 : CarGraph.card(readings(this), in.now, g.colour, g.title, minutes, 480);
-        CarRows.Row full = CarRows.card(in);
+        CarRows.Row full = CarRows.card(in, graph != null);
         state(in.undoable, graph != null);
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? full.title : note)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? full.text : g.title + "  " + in.word)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? full.text : graph != null ? in.word : g.title + "  " + in.word)
                 .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, graph != null ? graph : badge(g, 320)).build());
         notifyChildrenChanged(TAB);
     }

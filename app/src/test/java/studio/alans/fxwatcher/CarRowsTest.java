@@ -50,17 +50,20 @@ public class CarRowsTest {
     }
 
     @Test
-    public void theFullPagePutsTheStatusOnTheBigLine() {
+    public void theFullPageSaysTheNumberOnce() {
         CarRows.Input in = in();
-        assertEquals(CarRows.glucose(in).title + "  Steady", CarRows.card(in).title);
-        assertTrue(CarRows.card(in).text.startsWith("at " + Store.hm(in.glucoseAt)));
-        in.word = "";
-        assertEquals(CarRows.glucose(in).title, CarRows.card(in).title);
-        in.word = "Steady";
+        assertEquals("Steady", CarRows.card(in, true).title);
+        assertTrue(CarRows.card(in, true).text.startsWith("At " + Store.hm(in.glucoseAt)));
+        assertEquals(CarRows.glucose(in).title, CarRows.card(in, false).title);
         in.drive = "OK to drive from 18:20";
-        assertEquals(CarRows.glucose(in).text, CarRows.card(in).text);
+        assertEquals("OK to drive from 18:20", CarRows.card(in, true).title);
+        assertTrue(CarRows.card(in, true).text.startsWith("At " + Store.hm(in.glucoseAt)));
+        in.drive = "";
+        in.word = "";
+        assertEquals(CarRows.glucose(in).title, CarRows.card(in, true).title);
+        in.word = "Steady";
         in.stale = true;
-        assertEquals("No glucose", CarRows.card(in).title);
+        assertEquals("No glucose", CarRows.card(in, true).title);
     }
 
     @Test
