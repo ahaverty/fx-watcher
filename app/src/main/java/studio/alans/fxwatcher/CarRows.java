@@ -63,7 +63,7 @@ final class CarRows {
         StringBuilder text = new StringBuilder(in.word);
         if (text.length() > 0) text.append(", ");
         text.append("at ").append(Store.hm(in.glucoseAt));
-        if (!Double.isNaN(in.iob)) {
+        if (in.iob >= 0.05) {               // not NaN, and not "0.0 U"
             text.append(", ").append(in.iobEstimated ? "about " : "").append(String.format(Locale.US, "%.1f U active", in.iob));
         }
         return new Row(GLUCOSE, String.format(Locale.US, "%.1f", in.glucose) + arrow(in.trend), text.toString(), "", in.colour);

@@ -42,6 +42,8 @@ public class CarRowsTest {
         in.trend = "unknown";
         assertEquals("6.4", CarRows.glucose(in).title);
         assertEquals("Steady, at " + Store.hm(in.glucoseAt) + ", 1.3 U active", CarRows.glucose(in).text);
+        in.iob = 0.04;
+        assertEquals("Steady, at " + Store.hm(in.glucoseAt), CarRows.glucose(in).text);
         in.iob = Double.NaN;
         assertEquals("Steady, at " + Store.hm(in.glucoseAt), CarRows.glucose(in).text);
     }

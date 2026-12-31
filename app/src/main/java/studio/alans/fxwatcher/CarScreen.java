@@ -162,7 +162,7 @@ public class CarScreen extends MediaBrowserService {
         CarRows.Row g = CarRows.glucose(in);
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? g.title : note)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() ? g.text : g.title + "  " + g.text)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? g.text : g.title + "  " + in.word)
                 .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, badge(g, 320)).build());
         notifyChildrenChanged(TAB);
     }
