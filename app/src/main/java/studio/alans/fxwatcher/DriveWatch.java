@@ -91,7 +91,7 @@ final class DriveWatch {
             alertOver(c);
         } else if (say != null && enabled(p)) {
             Store.log(c, "Driving check: " + CarText.drive(say.result, say.moving));
-            show(c, ID, CarText.drive(say.result, say.moving));
+            show(c, ID, CarText.GLUCOSE, CarText.drive(say.result, say.moving));
         }
     }
 
@@ -111,12 +111,12 @@ final class DriveWatch {
 
     /** Low coming and Treat early, repeated in the car. Not tied to the driving check's own switch. */
     static void mirror(Context c, String text) {
-        if (inCar(c)) show(c, ID, text);
+        if (inCar(c)) show(c, ID, CarText.GLUCOSE, text);
     }
 
     /** An alarm or warning from Monitor, repeated in the car. Its own id, so a battery warning can't replace a low note. */
     static void alert(Context c, Monitor.Problem pr) {
-        if (inCar(c)) show(c, ID_ALERT, CarText.alert(pr.code, pr.title));
+        if (inCar(c)) show(c, ID_ALERT, CarText.about(pr.code), CarText.alert(pr.code, pr.title));
     }
 
     static void alertOver(Context c) {
@@ -143,7 +143,7 @@ final class DriveWatch {
     }
 
     /** A message, which is what Android Auto needs, with the reply and mark-as-read actions it insists on. */
-    static void show(Context c, int id, String text) {
+    static void show(Context c, int id, String from, String text) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel ch = new NotificationChannel(CH, "In the car", NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("Driving check, and low warnings repeated on the car screen. Only while Android Auto is connected.");
@@ -155,7 +155,7 @@ final class DriveWatch {
         noUi.putBoolean(SHOWS_UI, false);
         Icon icon = Icon.createWithResource(c, R.drawable.ic_stat);
         Person me = new Person.Builder().setName("You").build();
-        Person bot = new Person.Builder().setName("FX Watcher")
+        Person bot = new Person.Builder().setName(from)
                 .setIcon(Icon.createWithResource(c, R.drawable.ic_launcher)).build();
         Notification.Action reply = new Notification.Action.Builder(icon, "Reply", dismissed(c, id, 1, PendingIntent.FLAG_MUTABLE))
                 .addRemoteInput(new RemoteInput.Builder(Alerts.KEY_REPLY).setLabel("OK").build())
@@ -166,7 +166,7 @@ final class DriveWatch {
         nm.notify(id, new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setStyle(new Notification.MessagingStyle(me).addMessage(text, System.currentTimeMillis(), bot))
-                .setContentTitle("FX Watcher")
+                .setContentTitle(from)
                 .setContentText(text)
                 .setCategory(Notification.CATEGORY_MESSAGE)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)

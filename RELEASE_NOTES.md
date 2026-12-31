@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.27.2:** Messages on the car screen are titled with what they are about (Glucose, Pump, Phone or CamAPS) instead of FX Watcher.
+
 **New in v3.27.1:** Messages on the car screen are shorter, with what to do up front, so Android Auto doesn't cut them off. The phone keeps the full text.
 
 **New in v3.27.0:** For driving, with Android Auto connected. A check when you set off and every 2 hours: silent when glucose is above 5, and a message on the car screen if it is 5 or less or heading there, low, missing, or if it is under 45 minutes since you came back above 5 after a low. Going under 4.0 on the way says to stop when it's safe. **Alarms, warnings, Low coming and Treat early now really show on the car screen.** Earlier versions said alarms did, but Android Auto was dropping them. Reading or clearing one in the car does not silence the alarm on the phone. The car screen has a new row, "Took 15 g glucose", which logs a low treatment in FX Watcher and Nightscout (not in CamAPS), with Undo for 2 minutes. A mute hides none of this, and no other alert changed. It does not replace a fingerstick.

@@ -127,6 +127,9 @@ public class DriveCheckTest {
                 all.add(CarText.drive(r, false));
             }
         }
+        assertEquals("Glucose", CarText.about("LOW"));
+        assertEquals("Pump", CarText.about("PUMP"));
+        assertEquals("CamAPS", CarText.about("SIGNAL"));
         all.add(CarText.treatEarly(5.1, 10));
         all.add(CarText.lowComing(true));
         all.add(CarText.lowComing(false));

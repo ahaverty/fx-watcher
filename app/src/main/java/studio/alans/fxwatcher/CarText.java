@@ -12,6 +12,18 @@ final class CarText {
 
     static final int MAX = 50;
 
+    static final String GLUCOSE = "Glucose";
+
+    /** The bold line of an alarm's copy: what it is about, not the app's name. */
+    static String about(String code) {
+        switch (code) {
+            case "LOW": case "TREAT": return GLUCOSE;
+            case "PUMP": return "Pump";
+            case "BATTERY": return "Phone";
+            default: return "CamAPS";
+        }
+    }
+
     static String treatEarly(double glucose, int grams) {
         return String.format(Locale.US, "Take %d g now. %.1f and falling.", grams, glucose);
     }
