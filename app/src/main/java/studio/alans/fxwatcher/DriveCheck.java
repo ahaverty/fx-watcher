@@ -28,6 +28,8 @@ final class DriveCheck {
     static final class Result {
         Kind kind = Kind.OK;
         double glucose = -1;
+        /** Low, or likely to be soon: the 15 g button shows on the car page. */
+        boolean maybeLow;
         boolean falling;
         long okFrom;            // WAIT: when 45 min is up, 0 while glucose is not back above 5.0 yet
     }
@@ -38,6 +40,7 @@ final class DriveCheck {
         double[] last = readings.isEmpty() ? null : readings.get(readings.size() - 1);
         if (last == null || now - last[0] > STALE) {
             r.kind = Kind.NO_DATA;
+            r.maybeLow = true;                                          // nothing says it is not
             return r;
         }
         r.glucose = last[1];
@@ -45,6 +48,7 @@ final class DriveCheck {
         r.falling = slope <= -0.02;                                    // false when NaN
         // As shown, to one decimal: a 3.96 reads as 4.0 everywhere else.
         double g = Math.round(last[1] * 10) / 10.0;
+        r.maybeLow = g <= SNACK || (r.falling && last[1] + slope * AHEAD_MIN <= SNACK);
         if (g < LOW) {
             r.kind = Kind.LOW;
             return r;
@@ -64,7 +68,7 @@ final class DriveCheck {
             r.okFrom = back == 0 ? 0 : back + WAIT;
             return r;
         }
-        if (g <= SNACK || (r.falling && last[1] + slope * AHEAD_MIN <= SNACK)) r.kind = Kind.SNACK;
+        if (r.maybeLow) r.kind = Kind.SNACK;
         return r;
     }
 

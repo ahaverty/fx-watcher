@@ -93,13 +93,6 @@ final class CarGraph {
         return draw(readings, now, colour, "", MINI, size, true);
     }
 
-    /** Just the colour. */
-    static Bitmap plain(String colour, int size) {
-        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        b.eraseColor(Color.parseColor(colour));
-        return b;
-    }
-
     private static Bitmap draw(List<double[]> readings, long now, String colour, String number, long span, int size, boolean mini) {
         List<double[]> w = window(readings, now, span);
         if (!drawable(w, now)) return null;

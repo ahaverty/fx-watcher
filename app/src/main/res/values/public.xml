@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fixed numbers for the car page's buttons. Android Auto remembers an icon by its number across app updates, so
+     without this an update could put one button's picture on another (seen 31 Dec 2026). Never reuse or change one. -->
+<resources>
+    <public type="drawable" name="ic_took15" id="0x7f04f001" />
+    <public type="drawable" name="ic_untook15" id="0x7f04f002" />
+    <public type="drawable" name="ic_mute" id="0x7f04f003" />
+    <public type="drawable" name="ic_unmute" id="0x7f04f004" />
+    <public type="drawable" name="ic_range" id="0x7f04f005" />
+</resources>

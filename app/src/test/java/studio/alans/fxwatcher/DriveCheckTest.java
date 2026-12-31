@@ -116,6 +116,17 @@ public class DriveCheckTest {
     }
 
     @Test
+    public void maybeLowIsKnownInEveryState() {
+        assertTrue(DriveCheck.decide(g(4.5, 4.2, 3.7), NOW).maybeLow);
+        assertTrue(DriveCheck.decide(g(5.0, 5.0, 5.0, 5.0), NOW).maybeLow);
+        assertTrue(DriveCheck.decide(g(7.0, 6.6, 6.2, 5.8), NOW).maybeLow);
+        assertTrue(DriveCheck.decide(new ArrayList<>(), NOW).maybeLow);
+        assertTrue(DriveCheck.decide(g(3.7, 4.2, 4.6), NOW).maybeLow);      // waiting after a low, still under 5
+        assertFalse(DriveCheck.decide(g(3.7, 5.4, 6.8), NOW).maybeLow);
+        assertFalse(DriveCheck.decide(g(8.0, 8.0, 8.0, 8.0), NOW).maybeLow);
+    }
+
+    @Test
     public void carMessagesFitOnOneLine() {
         List<CarText> all = new ArrayList<>();
         for (DriveCheck.Kind k : DriveCheck.Kind.values()) {

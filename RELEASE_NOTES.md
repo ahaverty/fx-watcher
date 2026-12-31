@@ -11,7 +11,7 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
-**New in v3.27.2:** Messages on the car screen have a title that says what is happening ("Low: 3.8") with what to do under it, instead of FX Watcher. The car screen's card shows the last 30 minutes as a line over the state's colour, with the number and arrow drawn large, and messages carry a tiny one of the last 15. FX Watcher opens on that page; its buttons are 15 g (then Undo), mute for an hour (then cancel), and 60 or 15 minutes for the graph.
+**New in v3.27.2:** Messages on the car screen have a title that says what is happening ("Low: 3.8") with what to do under it, instead of FX Watcher. The car screen's card shows the last 30 minutes as a line over the state's colour, with the number and arrow drawn large, and messages carry a tiny one of the last 15. FX Watcher opens on that page; its buttons are 15 g when you are low or heading there (then undo), mute for an hour (then cancel), and 60 or 15 minutes for the graph.
 
 **New in v3.27.1:** Messages on the car screen are shorter, with what to do up front, so Android Auto doesn't cut them off. The phone keeps the full text.
 

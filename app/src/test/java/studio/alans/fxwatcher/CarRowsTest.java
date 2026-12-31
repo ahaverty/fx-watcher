@@ -52,6 +52,8 @@ public class CarRowsTest {
     @Test
     public void theButtonsFollowWhatIsGoingOn() {
         CarRows.Input in = in();
+        assertEquals("[" + CarRows.MUTE_1 + ", " + CarRows.RANGE + "]", CarRows.buttons(in, true).toString());
+        in.maybeLow = true;
         assertEquals("[" + CarRows.TOOK + ", " + CarRows.MUTE_1 + ", " + CarRows.RANGE + "]", CarRows.buttons(in, true).toString());
         in.undoable = true;
         in.snoozeUntil = in.now + 60_000;

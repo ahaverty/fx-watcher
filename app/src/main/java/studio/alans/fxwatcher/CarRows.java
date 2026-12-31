@@ -50,6 +50,7 @@ final class CarRows {
         String drive = "";              // DriveCheck.row: a low, or the wait after one
         long tookAt;                    // the last low treatment logged anywhere, 0 when none
         double tookGrams;
+        boolean maybeLow;
         boolean undoable;               // ... and it was the car screen's, moments ago
     }
 
@@ -94,10 +95,11 @@ final class CarRows {
 
     static final String RANGE = "graph_range";
 
-    /** The buttons on the full page, at most three: 15 g (or its undo), the bell, and how far back the graph goes. */
+    /** The buttons on the full page, at most three: 15 g when low or heading there (or its undo), the bell, and how far back the graph goes. */
     static List<String> buttons(Input in, boolean graph) {
         List<String> out = new ArrayList<>();
-        out.add(in.undoable ? UNDO : TOOK);
+        if (in.undoable) out.add(UNDO);
+        else if (in.maybeLow) out.add(TOOK);
         out.add(in.alarming && !in.lowAlarm ? SILENCE : in.snoozeUntil > in.now ? UNMUTE : MUTE_1);
         if (graph) out.add(RANGE);
         return out;

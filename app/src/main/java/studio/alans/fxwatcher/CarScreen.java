@@ -38,7 +38,6 @@ public class CarScreen extends MediaBrowserService {
     private static final long TICK = 60_000L;
     private static final long CONFIRM_FOR = 20_000L;
 
-    static volatile int artTest;
     private static volatile CarScreen live;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -92,7 +91,7 @@ public class CarScreen extends MediaBrowserService {
     private static int icon(String id) {
         switch (id) {
             case CarRows.TOOK: return R.drawable.ic_took15;
-            case CarRows.UNDO: return R.drawable.ic_undo;
+            case CarRows.UNDO: return R.drawable.ic_untook15;
             case CarRows.UNMUTE: return R.drawable.ic_unmute;
             case CarRows.RANGE: return R.drawable.ic_range;
             default: return R.drawable.ic_mute;
@@ -201,7 +200,7 @@ public class CarScreen extends MediaBrowserService {
         CarRows.Input in = input(this);
         StringBuilder key = new StringBuilder();
         for (CarRows.Row r : CarRows.rows(in)) key.append(r.id).append(r.title).append(r.text).append(r.colour).append('|');
-        key.append(artTest).append(minutes).append('|').append(in.glucoseAt);                // a new reading moves the graph even when no word changes
+        key.append(in.maybeLow).append(minutes).append('|').append(in.glucoseAt);                // a new reading moves the graph even when no word changes
         String note = in.now < confirmUntil ? confirm : "";
         key.append(note);
         if (key.toString().equals(shown)) return;
@@ -211,13 +210,10 @@ public class CarScreen extends MediaBrowserService {
                 : CarGraph.card(readings(this), in.now, g.colour, g.title, minutes, 480);
         CarRows.Row full = CarRows.card(in, graph != null);
         state(CarRows.buttons(in, graph != null));
-        Bitmap front = graph != null ? graph : badge(g, 320), plain = CarGraph.plain(g.colour, 64);
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, note.isEmpty() ? full.title : note)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, note.isEmpty() || in.stale ? full.text : graph != null ? in.word : g.title + "  " + in.word)
-                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artTest == 2 || artTest == 3 ? plain : front)
-                .putBitmap(MediaMetadata.METADATA_KEY_ART, artTest == 1 || artTest == 2 ? plain : front)
-                .putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, artTest == 1 || artTest == 3 ? plain : front).build());
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, graph != null ? graph : badge(g, 320)).build());
         notifyChildrenChanged(TAB);
     }
 
@@ -250,7 +246,9 @@ public class CarScreen extends MediaBrowserService {
         String code = p.getString(Store.PROBLEM, "");
         in.lowAlarm = "LOW".equals(code) || "TREAT".equals(code);
         in.problem = p.getString(Store.PROBLEM_TITLE, "");
-        in.drive = DriveCheck.row(DriveWatch.result(p, now));
+        DriveCheck.Result drive = DriveWatch.result(p, now);
+        in.drive = DriveCheck.row(drive);
+        in.maybeLow = drive.maybeLow || in.stale || in.lowAlarm;
         in.tookAt = p.getLong(Store.HYPO_AT, 0);
         in.tookGrams = p.getFloat(Store.HYPO_G, 0);
         in.undoable = CarTreat.undoable(CarTreat.pending(p), in.tookAt, now);
