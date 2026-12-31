@@ -58,7 +58,7 @@ public class ActionReceiver extends BroadcastReceiver {
                 case TREAT_END: Treating.end(c, "ended by you"); break;
                 case TREAT_TICK: Treating.tick(c); break;
                 case TREAT_EARLY_NOT_NOW: TreatEarly.notNow(c); break;
-                case CAR_NOTE_DONE: DriveWatch.dismiss(c); break;
+                case CAR_NOTE_DONE: DriveWatch.done(c, i.getIntExtra("id", 0)); break;
                 case SILENCE: Monitor.silence(c); break;
                 case SWIPED:
                     Store.log(c, "Alarm notification swiped away");

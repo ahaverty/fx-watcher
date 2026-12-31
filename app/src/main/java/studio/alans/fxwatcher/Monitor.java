@@ -365,13 +365,18 @@ final class Monitor {
         e.putInt(Store.LEVEL, level).apply();
 
         if (level == ALARM) {
-            Alerts.alarm(c, pr, prevLevel != ALARM || !pr.code.equals(prevCode));
+            boolean fresh = prevLevel != ALARM || !pr.code.equals(prevCode);
+            Alerts.alarm(c, pr, fresh);
+            if (fresh) DriveWatch.alert(c, pr);
         } else {
             Alerts.stopSound(c);
             if (level == WARN || level == ACKED) {
-                Alerts.problem(c, pr, level, prevLevel != level || !pr.code.equals(prevCode));
+                boolean fresh = prevLevel != level || !pr.code.equals(prevCode);
+                Alerts.problem(c, pr, level, fresh);
+                if (fresh && level == WARN) DriveWatch.alert(c, pr);
             } else {
                 Alerts.cancelProblem(c);
+                DriveWatch.alertOver(c);
                 if (prevLevel != NONE && pr == null && !"TEST".equals(prevCode)) {
                     Alerts.resolved(c, prevTitle);
                 }

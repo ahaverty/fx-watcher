@@ -50,8 +50,9 @@ All times and thresholds can be changed in the app.
   (that silences CamAPS alerts except Urgent Low), puts the phone on vibrate and makes FX Watcher's
   alarms buzz instead of ring, then puts it all back. It first lists what still makes sound
   (Urgent Low, the pump's own alarms) and what still buzzes on your watch.
-- Alerts are message-style notifications, so they show on smartwatches and in Android Auto,
-  with Silence / Snooze buttons (or reply "snooze 2" / "ok").
+- Alerts are message-style notifications, so they show on smartwatches with Silence / Snooze buttons
+  (or reply "snooze 2" / "ok"). With Android Auto connected a copy shows on the car screen; reading or
+  clearing the copy does not silence the alarm.
 - **Android Auto screen:** an FX Watcher icon in the car shows glucose, trend, the time of the reading and
   active insulin, with rows to tap: Mute 1 hour, Mute 2 hours, Cancel mute, and Silence while an alarm
   rings. Same snooze as the phone: urgent lows still alarm, and a low can't be silenced from this screen.

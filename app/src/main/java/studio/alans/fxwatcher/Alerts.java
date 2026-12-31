@@ -24,9 +24,8 @@ import android.os.Vibrator;
 /**
  * Notifications and the alarm sound.
  *
- * Problem notifications use MessagingStyle with reply and mark-as-read actions: that is what
- * Android Auto requires before it will show (and read out) a notification, and smartwatches mirror it
- * like a message. The alarm itself plays on the alarm stream, so media volume and silent mode
+ * Problem notifications use MessagingStyle, which smartwatches mirror like a message. Android Auto does not
+ * show this one; DriveWatch puts a copy in the car. The alarm itself plays on the alarm stream, so media volume and silent mode
  * don't matter, and it bypasses Do Not Disturb as long as DND allows alarms (the default).
  */
 final class Alerts {
@@ -111,7 +110,6 @@ final class Alerts {
                 .setConversationTitle("FX Watcher")
                 .addMessage(head + ". " + pr.detail, now, bot);
 
-        // Android Auto needs a reply action and a mark-as-read action (both background broadcasts).
         RemoteInput ri = new RemoteInput.Builder(KEY_REPLY)
                 .setLabel("Reply 'snooze 2' or 'ok'").build();
         Notification.Action reply = new Notification.Action.Builder(

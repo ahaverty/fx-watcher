@@ -15,14 +15,20 @@ import android.database.Cursor;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
  * The driving check on the phone: knows when Android Auto is connected, runs DriveCheck, and shows what it says
- * in the car. While connected it also repeats the Low coming and Treat early notes in the car, because Android
- * Auto only shows message-style notifications and those two are not. Nothing here is a snoozable alarm, so a mute
+ * in the car. While connected it also repeats FX Watcher's alarms, warnings, Low coming and Treat early in the car.
+ *
+ * Android Auto only shows message-style notifications whose reply and mark-as-read actions are marked as not opening
+ * a screen (SHOWS_UI; without it, it assumes they do and drops the message: seen in its log, 31 Dec 2026). The
+ * phone's own alarm notification has never carried that, and is left alone on purpose: its mark-as-read is "Silence
+ * 15m", so Android Auto reading an urgent low aloud would have silenced it. These copies' actions only clear the copy.
+ * Nothing here is a snoozable alarm, so a mute
  * does not hide it, and it changes no other alert.
  */
 final class DriveWatch {
@@ -30,7 +36,8 @@ final class DriveWatch {
     private DriveWatch() { }
 
     static final String CH = "driving";
-    private static final int ID = 43;
+    private static final int ID = 43, ID_ALERT = 44;
+    private static final String SHOWS_UI = "android.support.action.showsUserInterface";
     // How Google's car library asks Android Auto whether it is connected.
     private static final Uri CONNECTION = Uri.parse("content://androidx.car.app.connection");
     private static final String UPDATED = "androidx.car.app.connection.action.CAR_CONNECTION_UPDATED";
@@ -81,9 +88,10 @@ final class DriveWatch {
         if (connected != was) Store.log(c, connected ? "Android Auto connected: driving check " + r.kind : "Android Auto disconnected");
         if (!connected) {
             dismiss(c);
+            alertOver(c);
         } else if (say != null && enabled(p)) {
             Store.log(c, "Driving check: " + DriveCheck.title(say.result) + ". " + DriveCheck.text(say.result, say.moving));
-            show(c, DriveCheck.title(say.result), DriveCheck.text(say.result, say.moving));
+            show(c, ID, DriveCheck.title(say.result), DriveCheck.text(say.result, say.moving));
         }
     }
 
@@ -103,20 +111,39 @@ final class DriveWatch {
 
     /** Low coming and Treat early, repeated in the car. Not tied to the driving check's own switch. */
     static void mirror(Context c, String title, String text) {
-        if (DriveCheck.State.load(Store.p(c).getString(Store.DRIVE_STATE, "")).connected) show(c, title, text);
+        if (inCar(c)) show(c, ID, title, text);
+    }
+
+    /** An alarm or warning from Monitor, repeated in the car. Its own id, so a battery warning can't replace a low note. */
+    static void alert(Context c, Monitor.Problem pr) {
+        if (inCar(c)) show(c, ID_ALERT, pr.title, pr.detail);
+    }
+
+    static void alertOver(Context c) {
+        c.getSystemService(NotificationManager.class).cancel(ID_ALERT);
+    }
+
+    private static boolean inCar(Context c) {
+        return DriveCheck.State.load(Store.p(c).getString(Store.DRIVE_STATE, "")).connected;
+    }
+
+    /** A copy was read or answered in the car: only the copy goes. */
+    static void done(Context c, int id) {
+        if (id == ID || id == ID_ALERT) c.getSystemService(NotificationManager.class).cancel(id);
     }
 
     static void dismiss(Context c) {
         c.getSystemService(NotificationManager.class).cancel(ID);
     }
 
-    private static PendingIntent dismissed(Context c, int req, int mutability) {
-        return PendingIntent.getBroadcast(c, req, new Intent(c, ActionReceiver.class).setAction(ActionReceiver.CAR_NOTE_DONE),
+    private static PendingIntent dismissed(Context c, int id, int req, int mutability) {
+        return PendingIntent.getBroadcast(c, id * 10 + req, new Intent(c, ActionReceiver.class)
+                        .setAction(ActionReceiver.CAR_NOTE_DONE).putExtra("id", id),
                 mutability | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** A message, which is what Android Auto needs, with the reply and mark-as-read actions it insists on. */
-    static void show(Context c, String title, String text) {
+    static void show(Context c, int id, String title, String text) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel ch = new NotificationChannel(CH, "In the car", NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("Driving check, and low warnings repeated on the car screen. Only while Android Auto is connected.");
@@ -124,17 +151,19 @@ final class DriveWatch {
         ch.enableVibration(false);
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
+        Bundle noUi = new Bundle();
+        noUi.putBoolean(SHOWS_UI, false);
         Icon icon = Icon.createWithResource(c, R.drawable.ic_stat);
         Person me = new Person.Builder().setName("You").build();
         Person bot = new Person.Builder().setName("FX Watcher")
                 .setIcon(Icon.createWithResource(c, R.drawable.ic_launcher)).build();
-        Notification.Action reply = new Notification.Action.Builder(icon, "Reply", dismissed(c, 431, PendingIntent.FLAG_MUTABLE))
+        Notification.Action reply = new Notification.Action.Builder(icon, "Reply", dismissed(c, id, 1, PendingIntent.FLAG_MUTABLE))
                 .addRemoteInput(new RemoteInput.Builder(Alerts.KEY_REPLY).setLabel("OK").build())
-                .setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).build();
-        Notification.Action ok = new Notification.Action.Builder(icon, "OK", dismissed(c, 432, PendingIntent.FLAG_IMMUTABLE))
-                .setSemanticAction(Notification.Action.SEMANTIC_ACTION_MARK_AS_READ).build();
-        nm.cancel(ID);                           // so a second message is announced, not folded into the first
-        nm.notify(ID, new Notification.Builder(c, CH)
+                .setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).addExtras(noUi).build();
+        Notification.Action ok = new Notification.Action.Builder(icon, "OK", dismissed(c, id, 2, PendingIntent.FLAG_IMMUTABLE))
+                .setSemanticAction(Notification.Action.SEMANTIC_ACTION_MARK_AS_READ).addExtras(noUi).build();
+        nm.cancel(id);                           // so a second message is announced, not folded into the first
+        nm.notify(id, new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setStyle(new Notification.MessagingStyle(me).addMessage(title + ". " + text, System.currentTimeMillis(), bot))
                 .setContentTitle(title)
