@@ -387,6 +387,17 @@ counts them.
 The same file lets Carbs for CamAPS scroll the side menu back to the top when **Add meal** has
 scrolled out of view, instead of giving up.
 
+### Carbs for CamAPS and Run a plan (opt-in)
+
+Off by default (**Settings > Carbs for CamAPS**). After your tap (the carbs sheet, the widget, or
+**Run** on the "Run in CamAPS?" screen that Meal Log opens) it fills CamAPS in for you: the bolus
+calculator's carbs (you tap Next and Deliver), Add meal entries, and Boost or Ease-off. A Boost or
+Ease-off starts now, or, if the plan gives a start time (`BOOST:120@20:30`, 5 minutes to 8 hours
+ahead), is planned in CamAPS with **Later**: FX Watcher turns the time wheel one place per tap,
+reads it back, confirms only at the planned time (within 8 minutes), then checks CamAPS shows it as
+planned. It never plans one over a running Boost or Ease-off and stops on anything it doesn't
+expect. The acting calls live in `CarbFill.java` and CI counts them.
+
 ## Home Assistant (optional, advanced)
 
 **Step-by-step guide with copy-paste YAML: [docs/home-assistant.md](docs/home-assistant.md)**

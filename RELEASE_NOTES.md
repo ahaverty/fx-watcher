@@ -11,6 +11,8 @@
 
 Unofficial and not a medical device: keep CamAPS FX's own alerts on.
 
+**New in v3.28.0:** A meal plan's Boost or Ease-off that starts later is now set up in CamAPS itself when you tap Run, instead of being left for you. FX Watcher picks Later on CamAPS's Start box, turns the time wheel to the planned start (within 8 minutes, as CamAPS may not offer every minute), reads it back, and only then taps Confirm; afterwards it checks CamAPS shows it as planned. It won't plan one over a Boost or Ease-off that is already running, and stops on anything it doesn't expect. The Run in CamAPS screen says when it starts and ends. Plans up to 8 hours ahead.
+
 **New in v3.27.2:** Messages on the car screen have a title that says what is happening ("Low: 3.8") with what to do under it, instead of FX Watcher. The car screen's card shows the last 30 minutes as a line over the state's colour, with the number and arrow drawn large, and messages carry a tiny one of the last 15. FX Watcher opens on that page; its buttons are 15 g when you are low or heading there (then undo), mute for an hour (then cancel), and 60 or 15 minutes for the graph.
 
 **New in v3.27.1:** Messages on the car screen are shorter, with what to do up front, so Android Auto doesn't cut them off. The phone keeps the full text.

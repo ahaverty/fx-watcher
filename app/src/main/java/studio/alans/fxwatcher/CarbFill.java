@@ -34,6 +34,11 @@ import java.util.regex.Pattern;
  *  BOOST / EASE: taps Boost or Ease-off on the home card (first cancelling one that is already running, by
  *        its X and the "Off" box), types the duration into the Hrs and Mins fields, reads it back, taps
  *        Next, picks Now and taps Confirm. Then checks the running banner shows that mode and duration.
+ *        A plan's Boost or Ease-off can start later instead ("BOOST:120@20:30"): then it picks Later, turns the
+ *        time wheel one visible value at a time (tapping the value just above or below the selected one),
+ *        reads the time back after every tap, taps Confirm only when it shows the planned start (within
+ *        8 minutes: CamAPS may not offer every minute), and checks CamAPS then shows it as planned, not running.
+ *        With a Boost or Ease-off already running it doesn't plan one over it: it stops and says so.
  *
  * What it never does: tap Deliver or Cancel; tap Next on the bolus calculator; tap Confirm, Continue or
  * Next anywhere but on the one box of the step it is on, after that box has been read back; type into any
@@ -121,7 +126,8 @@ final class CarbFill {
         CONFIRM_CARBS, OPEN_GLUCOSE, TYPE_GLUCOSE, CONFIRM_GLUCOSE, FINISH,
         CONTINUE_ADD, CONFIRM_ADD,
         OPEN_MODE, OPEN_CANCEL, CONFIRM_OFF, TYPE_DURATION, NEXT_DURATION, PICK_NOW, CONFIRM_START,
-        WAIT, BACK, ABORT_BUSY, ABORT_OTHER_DIALOG, ABORT_LOST, ABORT_NO_FIELD, ABORT_MISMATCH
+        PICK_LATER, SET_TIME,
+        WAIT, BACK, ABORT_BUSY, ABORT_OTHER_DIALOG, ABORT_LOST, ABORT_NO_FIELD, ABORT_MISMATCH, ABORT_RUNNING
     }
 
     /**
@@ -131,7 +137,7 @@ final class CarbFill {
      */
     enum Phase { START, TYPED, CARBS_CONFIRMED, GLUCOSE_OPENED, GLUCOSE_TYPED, GLUCOSE_CONFIRMED,
         CONTINUED, ADD_CONFIRMED,
-        CANCELLING, OFF_CONFIRMED, DURATION_TYPED, DURATION_NEXT, NOW_PICKED, START_CONFIRMED }
+        CANCELLING, OFF_CONFIRMED, DURATION_TYPED, DURATION_NEXT, NOW_PICKED, LATER_PICKED, START_CONFIRMED }
 
     /** What the Glucose box holds when it opens: nothing (a hint), the glucose the calculator shows, or something else. */
     enum GlucoseBox { EMPTY, MATCH, WRONG }
@@ -294,6 +300,19 @@ final class CarbFill {
      * bannerOk: the running banner shows this mode with about this duration left.
      */
     static Step decideMode(Screen s, int backs, Phase phase, boolean modeRunning, boolean dialogMatches, boolean durationOk, boolean bannerOk) {
+        return decideMode(s, backs, phase, modeRunning, dialogMatches, durationOk, bannerOk, Later.NOW);
+    }
+
+    /**
+     * What the Start box's time wheel says, for a mode planned for later. NOW: the step starts now (no wheel).
+     * NO_WHEEL: no time wheel readable yet. MOVE: the wheel isn't at the planned time and a tap moves it closer.
+     * STUCK: not at the planned time and no tap gets closer. AT_TIME: it shows the planned start.
+     * For the home screen after Confirm: PLANNED when CamAPS shows the mode as planned.
+     */
+    enum Later { NOW, NO_WHEEL, MOVE, STUCK, AT_TIME, PLANNED }
+
+    static Step decideMode(Screen s, int backs, Phase phase, boolean modeRunning, boolean dialogMatches, boolean durationOk, boolean bannerOk, Later later) {
+        boolean isLater = later != Later.NOW;
         if (s == Screen.BUSY) return Step.ABORT_BUSY;
         if (s == Screen.OTHER_DIALOG) return Step.ABORT_OTHER_DIALOG;
         if (s == Screen.INFO_POPUP) return Step.DISMISS_INFO;
@@ -301,10 +320,14 @@ final class CarbFill {
         switch (s) {
             case HOME:
                 switch (phase) {
-                    case START: return modeRunning ? Step.OPEN_CANCEL : Step.OPEN_MODE;
+                    // a later one is never planned over one that is running: that is for you to decide
+                    case START: return modeRunning ? (isLater ? Step.ABORT_RUNNING : Step.OPEN_CANCEL) : Step.OPEN_MODE;
                     case CANCELLING: return Step.WAIT;                          // the Off box is on its way
                     case OFF_CONFIRMED: return modeRunning ? Step.WAIT : Step.OPEN_MODE;
-                    case START_CONFIRMED: return bannerOk ? Step.FINISH : Step.WAIT;
+                    case START_CONFIRMED:
+                        if (!isLater) return bannerOk ? Step.FINISH : Step.WAIT;
+                        if (later == Later.PLANNED) return Step.FINISH;
+                        return bannerOk ? Step.ABORT_MISMATCH : Step.WAIT;      // it started now instead: stop and say so
                     default: return Step.ABORT_LOST;                            // a box we filled in has gone
                 }
             case MODE_OFF:
@@ -314,8 +337,16 @@ final class CarbFill {
                 if (phase == Phase.DURATION_TYPED) return durationOk ? Step.NEXT_DURATION : Step.ABORT_MISMATCH;
                 return phase == Phase.DURATION_NEXT ? Step.WAIT : Step.ABORT_LOST;
             case MODE_START:
-                if (phase == Phase.DURATION_NEXT) return Step.PICK_NOW;
-                if (phase == Phase.NOW_PICKED) return Step.CONFIRM_START;
+                if (phase == Phase.DURATION_NEXT) return isLater ? Step.PICK_LATER : Step.PICK_NOW;
+                if (phase == Phase.NOW_PICKED) return isLater ? Step.ABORT_LOST : Step.CONFIRM_START;
+                if (phase == Phase.LATER_PICKED) {
+                    switch (later) {
+                        case AT_TIME: return Step.CONFIRM_START;            // only after the wheel read back as planned
+                        case MOVE: return Step.SET_TIME;
+                        case NO_WHEEL: return Step.WAIT;
+                        default: return Step.ABORT_MISMATCH;
+                    }
+                }
                 return phase == Phase.START_CONFIRMED ? Step.WAIT : Step.ABORT_LOST;
             default:
                 if (phase == Phase.START || phase == Phase.OFF_CONFIRMED) return backs < MAX_BACKS ? Step.BACK : Step.ABORT_LOST;
@@ -397,12 +428,188 @@ final class CarbFill {
         final Kind kind;
         final int amount;       // grams, or minutes for BOOST and EASE
         final String label;
+        final long startAt;     // BOOST and EASE only: when it is planned to start (ms), 0 = now
 
         Item(Kind kind, int amount, String label) {
+            this(kind, amount, label, 0L);
+        }
+
+        Item(Kind kind, int amount, String label, long startAt) {
             this.kind = kind;
             this.amount = amount;
             this.label = label;
+            this.startAt = startAt;
         }
+
+        boolean later() {
+            return startAt > 0;
+        }
+    }
+
+    /** A planned start must be at least this far ahead (else it is a Boost now) and at most this far. */
+    static final long LATER_MIN_MS = 5 * 60_000L, LATER_MAX_MS = 8 * 3_600_000L;
+    /** The wheel may show a time this far from the planned one (CamAPS may not offer every minute). */
+    static final long LATER_TOLERANCE_MS = 8 * 60_000L;
+    /** At most this many taps on the time wheel in one step. */
+    static final int MAX_WHEEL_TAPS = 24;
+
+    static String clock(long at) {
+        return new java.text.SimpleDateFormat("HH:mm", Locale.UK).format(new java.util.Date(at));
+    }
+
+    /** Minute of the day (0..1439) to the next time it comes round, from 2 minutes ago on. */
+    static long atOrAfter(long now, int minuteOfDay) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(now);
+        c.set(java.util.Calendar.HOUR_OF_DAY, minuteOfDay / 60);
+        c.set(java.util.Calendar.MINUTE, minuteOfDay % 60);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        if (c.getTimeInMillis() < now - 120_000L) c.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        return c.getTimeInMillis();
+    }
+
+    static int minuteOfDay(long at) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(at);
+        return c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);
+    }
+
+    // ---- the Start box's time wheel (pure, so it is tested) ----
+
+    /** One visible number (or the ":") on the Start box, with the centre of its bounds. */
+    static final class Cell {
+        final String text;
+        final int x, y;
+
+        Cell(String text, int x, int y) {
+            this.text = text == null ? "" : text.trim();
+            this.x = x;
+            this.y = y;
+        }
+
+        int value() {
+            return Integer.parseInt(text);
+        }
+    }
+
+    private static final Pattern WHEEL_NUM = Pattern.compile("^\\d{1,2}$");
+
+    /** The hours and minutes columns either side of the ":", each top to bottom; null if there is no such wheel. */
+    static List<List<Cell>> wheelColumns(List<Cell> cells) {
+        Cell colon = null;
+        for (Cell c : cells) if (c.text.equals(":")) colon = c;
+        if (colon == null) return null;
+        Cell nearL = null, nearR = null;
+        for (Cell c : cells) {
+            if (!WHEEL_NUM.matcher(c.text).matches()) continue;
+            if (c.x < colon.x && (nearL == null || colon.x - c.x < colon.x - nearL.x)) nearL = c;
+            if (c.x > colon.x && (nearR == null || c.x - colon.x < nearR.x - colon.x)) nearR = c;
+        }
+        if (nearL == null || nearR == null) return null;
+        List<Cell> h = new ArrayList<>(), m = new ArrayList<>();
+        int slack = Math.max(12, Math.abs(colon.x - nearL.x) / 3);
+        for (Cell c : cells) {
+            if (!WHEEL_NUM.matcher(c.text).matches()) continue;
+            if (Math.abs(c.x - nearL.x) <= slack) h.add(c);
+            else if (Math.abs(c.x - nearR.x) <= slack) m.add(c);
+        }
+        java.util.Comparator<Cell> byY = (a, b) -> Integer.compare(a.y, b.y);
+        java.util.Collections.sort(h, byY);
+        java.util.Collections.sort(m, byY);
+        List<List<Cell>> out = new ArrayList<>();
+        out.add(h);
+        out.add(m);
+        return out;
+    }
+
+    /** The selected value of a column: the one level with the ":". */
+    private static Cell selected(List<Cell> col, int y) {
+        Cell best = null;
+        for (Cell c : col) if (best == null || Math.abs(c.y - y) < Math.abs(best.y - y)) best = c;
+        return best;
+    }
+
+    private static int colonY(List<Cell> cells) {
+        for (Cell c : cells) if (c.text.equals(":")) return c.y;
+        return 0;
+    }
+
+    /** The time the wheel shows, as a minute of the day, or -1 if it can't be read. */
+    static int wheelShows(List<Cell> cells) {
+        List<List<Cell>> cols = wheelColumns(cells);
+        if (cols == null) return -1;
+        int y = colonY(cells);
+        int h = selected(cols.get(0), y).value(), m = selected(cols.get(1), y).value();
+        return h > 23 || m > 59 ? -1 : h * 60 + m;
+    }
+
+    private static int circ(int d, int mod) {
+        d = ((d % mod) + mod) % mod;
+        return Math.min(d, mod - d);
+    }
+
+    /**
+     * Which visible value to tap to bring the wheel closer to the planned start, or null when no tap gets closer.
+     * The minutes first (to the one nearest the planned minute), then the hour that makes the closest time. Only the
+     * values just above and below the selected one are candidates: each tap moves the wheel one place.
+     */
+    static Cell wheelTap(List<Cell> cells, long target) {
+        List<List<Cell>> cols = wheelColumns(cells);
+        if (cols == null) return null;
+        int y = colonY(cells), t = minuteOfDay(target);
+        List<Cell> hours = cols.get(0), mins = cols.get(1);
+        Cell hSel = selected(hours, y), mSel = selected(mins, y);
+        Cell bestM = mSel;
+        for (Cell c : mins) {
+            if (c != mSel && circ(c.value() - t % 60, 60) < circ(bestM.value() - t % 60, 60)) bestM = c;
+        }
+        if (bestM != mSel) return bestM;
+        int m = mSel.value(), wantH = t / 60, bestD = Integer.MAX_VALUE;
+        for (int d = -1; d <= 1; d++) {
+            int hh = ((t / 60 + d) % 24 + 24) % 24, dist = circ(hh * 60 + m - t, 1440);
+            if (dist < bestD) {
+                bestD = dist;
+                wantH = hh;
+            }
+        }
+        Cell bestH = hSel;
+        for (Cell c : hours) {
+            if (c != hSel && circ(c.value() - wantH, 24) < circ(bestH.value() - wantH, 24)) bestH = c;
+        }
+        return bestH != hSel ? bestH : null;
+    }
+
+    /** What the Start box says for a planned start: AT_TIME, MOVE, STUCK or NO_WHEEL. */
+    static Later wheelState(List<Cell> cells, long now, long target) {
+        int shown = wheelShows(cells);
+        if (shown < 0) return Later.NO_WHEEL;
+        if (Math.abs(atOrAfter(now, shown) - target) <= LATER_TOLERANCE_MS) return Later.AT_TIME;
+        return wheelTap(cells, target) != null ? Later.MOVE : Later.STUCK;
+    }
+
+    private static final Pattern CLOCK = Pattern.compile("(?<!\\d)([01]?\\d|2[0-3]):([0-5]\\d)(?!\\d)");
+
+    /**
+     * CamAPS's home screen shows this mode as planned for about this time: the mode's name, and either the word
+     * "planned" or a clock within the tolerance of the planned start. Never while its timer runs (it started now).
+     */
+    static boolean plannedShown(List<String> texts, Kind kind, long now, long target) {
+        boolean name = false, word = false, time = false;
+        String mode = modeName(kind).toLowerCase(Locale.UK);
+        for (String s : texts) {
+            if (s == null) continue;
+            String l = s.trim().toLowerCase(Locale.UK);
+            if (timerMinutes(l) >= 0) return false;
+            if (l.contains(mode)) name = true;
+            if (l.contains("planned")) word = true;
+            java.util.regex.Matcher m = CLOCK.matcher(l);
+            while (m.find()) {
+                long at = atOrAfter(now, Integer.parseInt(m.group(1)) * 60 + Integer.parseInt(m.group(2)));
+                if (Math.abs(at - target) <= LATER_TOLERANCE_MS) time = true;
+            }
+        }
+        return name && (word || time);
     }
 
     static int rank(Kind k) {
@@ -411,6 +618,10 @@ final class CarbFill {
 
     /** Why this list of steps can't run as a plan, or null. At most one of each; low only alone; the meal last. */
     static String validatePlan(List<Item> items) {
+        return validatePlan(items, System.currentTimeMillis());
+    }
+
+    static String validatePlan(List<Item> items, long now) {
         if (items == null || items.isEmpty()) return "Nothing to do.";
         if (items.size() > 4) return "Too many steps.";
         int prev = -1;
@@ -423,6 +634,9 @@ final class CarbFill {
             if (it.kind == Kind.BOOST) boost = true;
             if (it.kind == Kind.EASE) ease = true;
             if (!CarbOptions.validFor(it.kind, it.amount)) return "That amount isn't allowed for " + describe(it) + ".";
+            if (it.later() && !isMode(it.kind)) return "Only Boost and Ease-off can be planned for later.";
+            if (it.later() && it.startAt < now + LATER_MIN_MS) return "The planned start of " + modeName(it.kind) + " (" + clock(it.startAt) + ") is too close or has passed. Plan it again.";
+            if (it.later() && it.startAt > now + LATER_MAX_MS) return modeName(it.kind) + " can only be planned up to " + LATER_MAX_MS / 3_600_000L + " hours ahead.";
         }
         if (boost && ease) return "Boost and Ease-off can't both be started.";
         if (seen.contains(Kind.LOW) && items.size() > 1) return "A low treatment runs on its own.";
@@ -431,13 +645,27 @@ final class CarbFill {
 
     /**
      * "SLOW:15;BOOST:120;MEAL:45" to steps (BOOST and EASE in minutes, the rest in grams), or null if any part is
-     * not a known step with a whole number. Order and ranges are checked by validatePlan.
+     * not a known step with a whole number. A Boost or Ease-off may carry its planned start as a local clock time,
+     * "BOOST:120@20:30": the next 20:30 from now. Order, ranges and the start window are checked by validatePlan.
      */
     static List<Item> parseSteps(String s, String label) {
+        return parseSteps(s, label, System.currentTimeMillis());
+    }
+
+    static List<Item> parseSteps(String s, String label, long now) {
         if (s == null || s.trim().isEmpty()) return null;
         List<Item> out = new ArrayList<>();
         for (String part : s.split(";")) {
-            String[] kv = part.trim().split(":");
+            String p = part.trim();
+            long startAt = 0;
+            int at = p.indexOf('@');
+            if (at >= 0) {
+                java.util.regex.Matcher cm = Pattern.compile("^([01]?\\d|2[0-3]):([0-5]\\d)$").matcher(p.substring(at + 1).trim());
+                if (!cm.matches()) return null;
+                startAt = atOrAfter(now, Integer.parseInt(cm.group(1)) * 60 + Integer.parseInt(cm.group(2)));
+                p = p.substring(0, at);
+            }
+            String[] kv = p.split(":");
             if (kv.length != 2) return null;
             Kind k;
             try {
@@ -446,7 +674,8 @@ final class CarbFill {
                 return null;
             }
             if (!kv[1].trim().matches("\\d{1,3}")) return null;
-            out.add(new Item(k, Integer.parseInt(kv[1].trim()), label));
+            if (startAt > 0 && !isMode(k)) return null;
+            out.add(new Item(k, Integer.parseInt(kv[1].trim()), label, startAt));
         }
         return out;
     }
@@ -461,8 +690,10 @@ final class CarbFill {
             case LOW: return "Add meal \u203a Hypoglycaemia treatment, " + it.amount + " g";
             case SLOW: return "Add meal \u203a Slowly absorbed meal, " + it.amount + " g";
             case ADD: return "Add meal \u203a Meal or snack, " + it.amount + " g";
-            case BOOST: return "Boost, " + minutesText(it.amount) + ", starting now";
-            case EASE: return "Ease-off, " + minutesText(it.amount) + ", starting now";
+            case BOOST: case EASE:
+                return modeName(it.kind) + ", " + minutesText(it.amount) + (it.later()
+                        ? ", planned in CamAPS for " + clock(it.startAt) + " to " + clock(it.startAt + it.amount * 60_000L)
+                        : ", starting now");
             default: return "Bolus calculator, carbs " + it.amount + " g";
         }
     }
@@ -470,7 +701,8 @@ final class CarbFill {
     /** What CamAPS does with the step once it is confirmed. */
     static String effect(Item it) {
         return it.kind == Kind.MEAL ? "only filled in, nothing is recorded"
-                : isMode(it.kind) ? "starts as soon as it is confirmed" : "recorded by CamAPS as soon as it is confirmed";
+                : isMode(it.kind) ? (it.later() ? "CamAPS starts it by itself at " + clock(it.startAt) + ", nothing more to tap"
+                        : "starts as soon as it is confirmed") : "recorded by CamAPS as soon as it is confirmed";
     }
 
     static String minutesText(int m) {
@@ -483,6 +715,7 @@ final class CarbFill {
             case ABORT_OTHER_DIALOG: return "a different box is open (not one I fill in)";
             case ABORT_NO_FIELD: return "the Add meal page has no Amount field";
             case ABORT_MISMATCH: return "what CamAPS shows is not what I entered";
+            case ABORT_RUNNING: return "a Boost or Ease-off is running now, so I didn't plan another one over it";
             default: return "I couldn't tell which CamAPS screen this is";
         }
     }
@@ -495,7 +728,10 @@ final class CarbFill {
         final Kind kind;
         final long deadline;
         final boolean correction;
-        int actions, backs, waits, menuScrolls;
+        final long startAt;         // a mode planned for later: its start (ms), else 0
+        int actions, backs, waits, menuScrolls, wheelTaps;
+        int wheelBefore = -1;       // what the time wheel showed when it was last tapped
+        boolean wheelLogged;
         boolean waitingLogged;
         long lastAt;
         Step lastStep;
@@ -505,6 +741,16 @@ final class CarbFill {
         double calcGlucose = Double.NaN;      // the glucose the calculator showed before the Glucose box opened
 
         Req(int grams, String label, Kind kind, boolean correction, long deadline) {
+            this(grams, label, kind, correction, deadline, 0L);
+        }
+
+        Req(Item it, boolean correction, long now) {
+            // turning the time wheel takes a tap per place, so a later start gets longer
+            this(it.amount, it.label, it.kind, correction, now + TTL_MS + (it.later() ? 40_000L : 0L), it.later() ? it.startAt : 0L);
+        }
+
+        Req(int grams, String label, Kind kind, boolean correction, long deadline, long startAt) {
+            this.startAt = startAt;
             this.grams = grams;
             this.label = label;
             this.kind = kind;
@@ -632,7 +878,7 @@ final class CarbFill {
             Store.p(c).edit().putString(Store.CARB_RUNS, PlanRuns.start(Store.p(c).getString(Store.CARB_RUNS, ""), key, now)).apply();
         }
         Item first = items.get(0);
-        req = new Req(first.amount, first.label, first.kind, correction, now + TTL_MS);
+        req = new Req(first, correction, now);
         StringBuilder sb = new StringBuilder();
         for (Item it : items) sb.append(sb.length() == 0 ? "" : ", ").append(describe(it));
         Store.logCam(c, "Carbs for CamAPS: asked for " + sb + (correction && items.get(items.size() - 1).kind == Kind.MEAL ? " WITH CORRECTION" : ""));
@@ -670,7 +916,7 @@ final class CarbFill {
             return;
         }
         if (now - r.lastAt < STEP_GAP_MS) return;
-        if (r.actions >= MAX_ACTIONS) {
+        if (r.actions - r.wheelTaps >= MAX_ACTIONS || r.wheelTaps > MAX_WHEEL_TAPS) {
             finish(c, r, false, "too many steps, so I stopped", root);
             return;
         }
@@ -693,6 +939,21 @@ final class CarbFill {
         boolean durationOk = durationRead == r.grams;
         boolean running = modeRunning(texts);
         boolean bannerOk = isMode(r.kind) && bannerMatches(texts, r.kind, r.grams);
+        Later later = Later.NOW;
+        List<Cell> wheel = null;
+        if (isMode(r.kind) && r.startAt > 0) {
+            if (r.lastStep == Step.SET_TIME && now - r.lastAt < 1_200L) return;     // the wheel is still turning
+            if (screen == Screen.MODE_START) {
+                wheel = wheelCells(root);
+                later = wheelState(wheel, now, r.startAt);
+                if (r.phase == Phase.LATER_PICKED && later != Later.NO_WHEEL && !r.wheelLogged) {
+                    r.wheelLogged = true;      // what the wheel looks like, for the log
+                    Store.logCam(c, "Carbs for CamAPS: the Start box after Later (planned " + clock(r.startAt) + "):" + dump(root));
+                }
+            } else {
+                later = screen == Screen.HOME && plannedShown(texts, r.kind, now, r.startAt) ? Later.PLANNED : Later.NO_WHEEL;
+            }
+        }
         if (screen == Screen.UNKNOWN) {
             boolean acted = r.lastStep != null;
             long since = acted ? now - r.lastAt : now - (r.deadline - TTL_MS);
@@ -716,14 +977,16 @@ final class CarbFill {
         Step step = r.kind == Kind.MEAL
                 ? decideMeal(screen, r.backs, r.phase, r.correction, gb, carbsOnCalc)
                 : isMode(r.kind)
-                ? decideMode(screen, r.backs, r.phase, running, dialogMatches(texts, r.kind), durationOk, bannerOk)
+                ? decideMode(screen, r.backs, r.phase, running, dialogMatches(texts, r.kind), durationOk, bannerOk, later)
                 : decideAdd(screen, r.backs, r.phase, selected, amountBox != null, amountOk, addConfirmOk, settled);
         if (step == Step.WAIT) {
-            if (++r.waits > MAX_WAITS) finish(c, r, false, "CamAPS didn't move on after the last tap (" + screen + ")", root);
+            if (++r.waits > MAX_WAITS) finish(c, r, false, r.startAt > 0 && r.phase == Phase.START_CONFIRMED
+                    ? "I confirmed the planned " + modeName(r.kind) + " for " + clock(r.startAt) + " but couldn't see it on CamAPS's home screen. Check CamAPS shows it"
+                    : "CamAPS didn't move on after the last tap (" + screen + ")", root);
             return;
         }
         Store.logCam(c, "Carbs for CamAPS: step " + (r.actions + 1) + ": " + screen + " -> " + step);
-        if (step == r.lastStep) {
+        if (step == r.lastStep && step != Step.SET_TIME) {
             if (++r.sameStep > 2) {
                 finish(c, r, false, "the same step didn't work three times (" + screen + ")", root);
                 return;
@@ -1006,14 +1269,48 @@ final class CarbFill {
                 r.phase = Phase.NOW_PICKED;
                 break;
             }
+            case PICK_LATER: {
+                AccessibilityNodeInfo later_ = laterChip(root);
+                if (later_ == null) {
+                    finish(c, r, false, "I couldn't find Later on the Start box", root);
+                    return;
+                }
+                r.actions++;
+                r.lastAt = now;
+                tap(later_);
+                r.phase = Phase.LATER_PICKED;
+                break;
+            }
+            case SET_TIME: {
+                int shown = wheelShows(wheel);
+                if (r.wheelTaps > 0 && shown == r.wheelBefore) {
+                    finish(c, r, false, "CamAPS's time wheel didn't move when I tapped it (it shows " + clockOf(shown) + ", planned "
+                            + clock(r.startAt) + "). Nothing was confirmed", root);
+                    return;
+                }
+                AccessibilityNodeInfo wheelBtn = wheelButton(root, wheel, r.startAt);
+                if (wheelBtn == null) {
+                    finish(c, r, false, "I couldn't turn CamAPS's time wheel to " + clock(r.startAt) + ". Nothing was confirmed", root);
+                    return;
+                }
+                r.actions++;
+                r.wheelTaps++;
+                r.wheelBefore = shown;
+                r.lastAt = now;
+                tap(wheelBtn);
+                break;
+            }
             case CONFIRM_START: {
-                AccessibilityNodeInfo ok = confirmButton(root);
+                // a later start: only with the wheel read back at the planned time just now
+                AccessibilityNodeInfo ok = r.startAt > 0 && later != Later.AT_TIME ? null : confirmButton(root);
                 if (ok == null) {
                     finish(c, r, false, "I couldn't find Confirm on the Start box", root);
                     return;
                 }
                 r.actions++;
                 r.lastAt = now;
+                if (r.startAt > 0) Store.logCam(c, "Carbs for CamAPS: the wheel shows " + clockOf(wheelShows(wheel)) + " for "
+                        + clock(r.startAt) + ", confirming the planned " + modeName(r.kind));
                 tap(ok);
                 r.phase = Phase.START_CONFIRMED;
                 break;
@@ -1102,7 +1399,7 @@ final class CarbFill {
         req = null;
         Plan p = plan;
         if (!ok && root != null) Store.logCam(c, "Carbs for CamAPS: the screen was:" + dump(root));
-        Store.logCam(c, ok ? "Carbs for CamAPS: " + describe(new Item(r.kind, r.grams, r.label)) + " done" + (r.correction ? ", with glucose" : "")
+        Store.logCam(c, ok ? "Carbs for CamAPS: " + describe(new Item(r.kind, r.grams, r.label, r.startAt)) + " done" + (r.correction ? ", with glucose" : "")
                 : "Carbs for CamAPS: stopped, " + problem);
         if (ok && p != null && p.key != null) {
             Store.p(c).edit().putString(Store.CARB_RUNS, PlanRuns.stepDone(Store.p(c).getString(Store.CARB_RUNS, ""), p.key,
@@ -1110,10 +1407,10 @@ final class CarbFill {
         }
         if (ok && p != null && p.idx + 1 < p.items.size()) {
             // the next step of the plan carries on in the same CamAPS window
-            p.done.add(describe(new Item(r.kind, r.grams, r.label)));
+            p.done.add(describe(new Item(r.kind, r.grams, r.label, r.startAt)));
             p.idx++;
             Item nx = p.items.get(p.idx);
-            req = new Req(nx.amount, nx.label, nx.kind, p.correction, System.currentTimeMillis() + TTL_MS);
+            req = new Req(nx, p.correction, System.currentTimeMillis());
             if (svcRef != null) recheck(c, svcRef);
             return;
         }
@@ -1318,6 +1615,60 @@ final class CarbFill {
         List<AccessibilityNodeInfo> all = new ArrayList<>();
         flatten(root, all, 0);
         return clickableUp(byText(all, "Continue"));
+    }
+
+    /** The Later chip on the Boost or Ease-off Start box. */
+    static AccessibilityNodeInfo laterChip(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> all = new ArrayList<>();
+        flatten(root, all, 0);
+        return clickableUp(byText(all, "Later"));
+    }
+
+    private static String clockOf(int minuteOfDay) {
+        return minuteOfDay < 0 ? "nothing I can read" : String.format(Locale.UK, "%02d:%02d", minuteOfDay / 60, minuteOfDay % 60);
+    }
+
+    /** The Start box's numbers and its ":" (the time wheel), as cells. */
+    private static List<Cell> wheelCells(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> nodes = wheelNodes(root);
+        List<Cell> out = new ArrayList<>();
+        Rect b = new Rect();
+        for (AccessibilityNodeInfo n : nodes) {
+            n.getBoundsInScreen(b);
+            out.add(new Cell(n.getText().toString(), b.centerX(), b.centerY()));
+        }
+        return out;
+    }
+
+    private static List<AccessibilityNodeInfo> wheelNodes(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> all = new ArrayList<>(), out = new ArrayList<>();
+        flatten(root, all, 0);
+        for (AccessibilityNodeInfo n : all) {
+            CharSequence t = n.getText();
+            if (!n.isVisibleToUser() || t == null) continue;
+            String s = t.toString().trim();
+            if (s.equals(":") || WHEEL_NUM.matcher(s).matches()) out.add(n);
+        }
+        return out;
+    }
+
+    /**
+     * The wheel value to tap next (see wheelTap): the node itself, and only if it is clickable. Never its parent or
+     * anything else on the box.
+     */
+    static AccessibilityNodeInfo wheelButton(AccessibilityNodeInfo root, List<Cell> cells, long target) {
+        if (cells == null) return null;
+        Cell want = wheelTap(cells, target);
+        if (want == null) return null;
+        List<AccessibilityNodeInfo> nodes = wheelNodes(root);
+        Rect b = new Rect();
+        for (AccessibilityNodeInfo n : nodes) {
+            n.getBoundsInScreen(b);
+            if (b.centerX() == want.x && b.centerY() == want.y && want.text.equals(n.getText().toString().trim())) {
+                return n.isClickable() ? n : null;
+            }
+        }
+        return null;
     }
 
     /** The Now chip on the Boost or Ease-off Start box. */
@@ -1542,7 +1893,7 @@ final class CarbFill {
         clearProgress(c);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CH, "Carbs for CamAPS", NotificationManager.IMPORTANCE_DEFAULT));
-        String lastDesc = describe(new Item(last.kind, last.grams, last.label));
+        String lastDesc = describe(new Item(last.kind, last.grams, last.label, last.startAt));
         StringBuilder done = new StringBuilder();
         if (p != null) for (String d : p.done) done.append(done.length() == 0 ? "" : ", ").append(d);
         String title, text;

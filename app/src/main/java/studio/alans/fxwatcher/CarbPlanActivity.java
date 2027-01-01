@@ -19,6 +19,8 @@ import java.util.Locale;
  * is left, or to run it all again, never silently a second time.
  *
  *   studio.alans.fxwatcher.action.RUN_PLAN   extra "steps" = "SLOW:15;BOOST:120;MEAL:45"   (BOOST, EASE in minutes)
+ *                                            a Boost or Ease-off for later: "BOOST:120@20:30" (the next 20:30,
+ *                                            5 min to 8 h ahead), planned in CamAPS with Later and its time wheel
  *                                            extra "key" = the plan's idempotency key (letters, digits, . _ -)
  *                                            extra "correction" = true to also confirm the glucose
  */

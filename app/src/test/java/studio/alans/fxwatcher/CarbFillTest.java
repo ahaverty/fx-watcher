@@ -467,13 +467,13 @@ public class CarbFillTest {
         java.util.TreeSet<String> targets = new java.util.TreeSet<>();
         java.util.regex.Matcher tm = java.util.regex.Pattern.compile("\\btap\\((\\w+)\\)").matcher(code);
         while (tm.find()) if (!tm.group(1).equals("AccessibilityNodeInfo")) targets.add(tm.group(1));
-        assertEquals(new java.util.TreeSet<>(Arrays.asList("cancelBtn", "close", "cont", "field", "glucose", "item", "menu", "modeBtn", "next", "now_", "ok", "radio")), targets);
+        assertEquals(new java.util.TreeSet<>(Arrays.asList("cancelBtn", "close", "cont", "field", "glucose", "item", "later_", "menu", "modeBtn", "next", "now_", "ok", "radio", "wheelBtn")), targets);
         // the words looked up to find something to press or read: never Confirm, Continue, Deliver, Next or Cancel
         java.util.TreeSet<String> looked = new java.util.TreeSet<>();
         java.util.regex.Matcher bm = java.util.regex.Pattern.compile("byText\\(all, \"([^\"]+)\"\\)").matcher(code);
         while (bm.find()) looked.add(bm.group(1));
         // ("Acknowledge and dismiss" only closes the Information box: dismissButton, behind DISMISS_INFO and the after-run sweep)
-        assertEquals(new java.util.TreeSet<>(Arrays.asList("Acknowledge and dismiss", "Add meal", "Confirm", "Continue", "Information", "Next", "Now")), looked);
+        assertEquals(new java.util.TreeSet<>(Arrays.asList("Acknowledge and dismiss", "Add meal", "Confirm", "Continue", "Information", "Later", "Next", "Now")), looked);
         assertEquals(1, count(code, "byText(all, \"Acknowledge and dismiss\")"));
         assertEquals(2, count(code, "dismissButton(root)"));
         // Confirm is looked up in one place only, and only the two steps that follow a verified read-back call it
